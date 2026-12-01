@@ -8,6 +8,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ALPHA_SHIFT_KEYSTORE_BASE64: ${{ secrets.ALPHA_SHIFT_KEYSTORE_BASE64 }}
+      ALPHA_SHIFT_STORE_PASSWORD: ${{ secrets.ALPHA_SHIFT_STORE_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,8 +23,20 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Build debug APK
+      - name: Prepare stable ALPHA Shift signing key
+        shell: bash
+        run: |
+          if [ -z "$ALPHA_SHIFT_KEYSTORE_BASE64" ] || [ -z "$ALPHA_SHIFT_STORE_PASSWORD" ]; then
+            echo "::error::Add ALPHA_SHIFT_KEYSTORE_BASE64 and ALPHA_SHIFT_STORE_PASSWORD in GitHub Actions repository secrets."
+            exit 1
+          fi
+          echo "$ALPHA_SHIFT_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/alpha-shift.keystore"
+          echo "ALPHA_SHIFT_KEYSTORE_PATH=$RUNNER_TEMP/alpha-shift.keystore" >> "$GITHUB_ENV"
+      - name: Build APK with stable signature
         run: gradle --no-daemon assembleDebug
+      - name: Verify APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
