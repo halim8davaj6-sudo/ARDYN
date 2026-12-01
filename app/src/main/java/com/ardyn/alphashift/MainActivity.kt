@@ -2,6 +2,7 @@ package com.ardyn.alphashift
 
 import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
+import androidx.activity.ComponentActivity
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.setContent
