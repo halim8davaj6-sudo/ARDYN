@@ -115,21 +115,17 @@ private fun HomeScreen(
         fontWeight = FontWeight.Bold
     )
     DefaultWorkplaces.all.forEach { workplace ->
-        Card(
+        Button(
             onClick = { onWorkplaceSelected(workplace) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(workplace.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "ورود به بخش",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Text("ورود به بخش", style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -140,7 +136,7 @@ private fun HomeScreen(
         textAlign = TextAlign.Center
     )
     Text(
-        "نسخه آزمایشی توسعه",
+        "نسخه آزمایشی توسعه · Build 7",
         modifier = Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.labelSmall,
         textAlign = TextAlign.Center,
