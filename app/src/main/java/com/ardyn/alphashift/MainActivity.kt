@@ -6,6 +6,11 @@ import androidx.activity.ComponentActivity
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
+import com.ardyn.alphashift.backup.BackupManager
+import com.ardyn.alphashift.backup.BackupScheduler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,6 +76,7 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun AlphaShiftApp() {
     val context = LocalContext.current
+    LaunchedEffect(context) { BackupScheduler.ensureScheduled(context) }
     val onboardingPrefs = remember(context) { context.getSharedPreferences("alpha_shift_onboarding", android.content.Context.MODE_PRIVATE) }
     var hasEntered by remember { mutableStateOf(onboardingPrefs.getBoolean("guest_entered", false)) }
     var locked by remember { mutableStateOf(SecurityStore.shouldLock(context)) }
@@ -589,11 +595,163 @@ private fun AlphaShiftApp() {
         ChoiceCard("آواتار ALPHA", avatar, listOf("مرد","زن"), setAvatar)
         ChoiceCard("صدای ALPHA", voice, listOf("مرد","زن"), setVoice)
         SecuritySettingsCard()
-        listOf("زبان برنامه  •  فارسی","تقویم پیش‌فرض  •  هجری شمسی","قالب ساعت  •  ۲۴ ساعته","فاصله پیش‌فرض بین محل‌ها  •  ۱۵ دقیقه","پشتیبان‌گیری و امنیت داده‌ها").forEach {
+        listOf("زبان برنامه  •  فارسی","تقویم پیش‌فرض  •  هجری شمسی","قالب ساعت  •  ۲۴ ساعته","فاصله پیش‌فرض بین محل‌ها  •  ۱۵ دقیقه").forEach {
             CardBox { Text(it, color=White, fontSize=13.sp) }
         }
+        BackupSettingsCard()
         CardBox { Text("درباره برنامه", color=Gold, fontWeight=FontWeight.Bold); Text("ALPHA Shift  •  نسخه آزمایشی طراحی رابط کاربری", color=Muted, fontSize=11.sp) }
     }
+}
+
+
+@Composable private fun BackupSettingsCard() {
+    val context = LocalContext.current
+    var password by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var showExportPassword by remember { mutableStateOf(false) }
+    var showRestorePassword by remember { mutableStateOf(false) }
+    var showLocalRestoreConfirm by remember { mutableStateOf(false) }
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    var localInfo by remember { mutableStateOf(BackupManager.latestLocalBackup(context)) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val output = context.contentResolver.openOutputStream(uri, "wt")
+                    ?: error("امکان نوشتن در محل انتخاب‌شده وجود ندارد.")
+                output.use { BackupManager.writeCloudBackup(context, it, password.toCharArray()) }
+                message = "نسخه پشتیبان رمزگذاری‌شده ذخیره شد."
+            } catch (error: Exception) {
+                message = error.message ?: "ساخت نسخه پشتیبان ابری ناموفق بود."
+            }
+        }
+        password = ""
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            pendingRestoreUri = uri
+            password = ""
+            showRestorePassword = true
+        }
+    }
+
+    CardBox(border=Blue.copy(.55f)) {
+        Text("پشتیبان‌گیری و بازیابی اطلاعات", color=Blue, fontWeight=FontWeight.Bold, fontSize=16.sp)
+        Text("نسخه محلی به‌صورت خودکار پس از تغییر شیفت و به‌طور روزانه ساخته می‌شود. نسخه ابری را می‌توانی در Google Drive یا فضای ابری دیگری که در گوشی فعال است ذخیره کنی.", color=Muted, fontSize=11.sp)
+        Text(
+            if (localInfo == null) "وضعیت نسخه محلی: هنوز نسخه‌ای ثبت نشده است."
+            else "آخرین نسخه محلی: " + java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm", java.util.Locale.getDefault()).format(java.util.Date(localInfo!!.modifiedAt)),
+            color=Teal, fontSize=11.sp
+        )
+        Button(
+            onClick = { BackupScheduler.requestNow(context); message="پشتیبان‌گیری محلی در صف اجرا قرار گرفت." },
+            modifier=Modifier.fillMaxWidth(),
+            colors=ButtonDefaults.buttonColors(containerColor=Blue)
+        ) { Text("پشتیبان‌گیری محلی اکنون", color=Navy, fontWeight=FontWeight.Bold) }
+        OutlinedButton(
+            onClick={ showExportPassword=true; password="" },
+            modifier=Modifier.fillMaxWidth()
+        ) { Text("ساخت و ذخیره نسخه ابری رمزگذاری‌شده", color=Teal) }
+        OutlinedButton(
+            onClick={ showLocalRestoreConfirm=true },
+            enabled=localInfo != null,
+            modifier=Modifier.fillMaxWidth()
+        ) { Text("بازیابی آخرین نسخه محلی", color=White) }
+        OutlinedButton(
+            onClick={ importLauncher.launch(arrayOf("*/*")) },
+            modifier=Modifier.fillMaxWidth()
+        ) { Text("بازیابی از فایل ابری", color=White) }
+        Text("برای نسخه ابری، گذرواژه‌ای حداقل ۱۰ نویسه‌ای انتخاب کن و آن را جداگانه در جای امن نگه دار. بدون آن، بازیابی فایل ممکن نیست.", color=Gold, fontSize=10.sp)
+        if (message.isNotBlank()) Text(message, color=if(message.contains("موفق") || message.contains("صف")) Teal else Gold, fontSize=11.sp)
+    }
+
+    if (showExportPassword) AlertDialog(
+        onDismissRequest={showExportPassword=false; password=""},
+        containerColor=Panel,
+        title={Text("رمزگذاری نسخه ابری", color=White)},
+        text={
+            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("این گذرواژه برای رمزگذاری فایل پیش از ذخیره در فضای ابری استفاده می‌شود.", color=Muted, fontSize=11.sp)
+                OutlinedTextField(
+                    value=password,
+                    onValueChange={password=it},
+                    label={Text("گذرواژه پشتیبان")},
+                    singleLine=true,
+                    visualTransformation=PasswordVisualTransformation(),
+                    modifier=Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton={
+            TextButton(onClick={
+                if(password.length>=10) {
+                    showExportPassword=false
+                    exportLauncher.launch("ALPHA_Shift_Backup_" + java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date()) + ".alphabackup")
+                } else message="گذرواژه باید حداقل ۱۰ نویسه باشد."
+            }) { Text("ادامه و انتخاب فضای ابری") }
+        },
+        dismissButton={TextButton(onClick={showExportPassword=false;password=""}){Text("انصراف")}}
+    )
+
+    if (showRestorePassword) AlertDialog(
+        onDismissRequest={showRestorePassword=false;password="";pendingRestoreUri=null},
+        containerColor=Panel,
+        title={Text("بازیابی نسخه ابری", color=White)},
+        text={
+            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("اطلاعات فعلی برنامه با نسخه داخل فایل جایگزین می‌شود. گذرواژه‌ای را وارد کن که هنگام ساخت همان فایل استفاده کردی.", color=Gold, fontSize=11.sp)
+                OutlinedTextField(
+                    value=password,
+                    onValueChange={password=it},
+                    label={Text("گذرواژه پشتیبان")},
+                    singleLine=true,
+                    visualTransformation=PasswordVisualTransformation(),
+                    modifier=Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton={
+            TextButton(onClick={
+                val uri=pendingRestoreUri
+                if(uri!=null && password.length>=10) {
+                    try {
+                        val input=context.contentResolver.openInputStream(uri) ?: error("فایل انتخاب‌شده قابل خواندن نیست.")
+                        input.use { BackupManager.restoreCloudBackup(context,it,password.toCharArray()) }
+                        localInfo=BackupManager.latestLocalBackup(context)
+                        message="بازیابی نسخه ابری انجام شد. برنامه را یک‌بار ببند و دوباره باز کن."
+                        showRestorePassword=false
+                        pendingRestoreUri=null
+                        password=""
+                    } catch(error:Exception) {
+                        message=error.message ?: "بازیابی انجام نشد؛ گذرواژه و فایل را بررسی کن."
+                    }
+                }
+            }) { Text("تأیید و بازیابی") }
+        },
+        dismissButton={TextButton(onClick={showRestorePassword=false;password="";pendingRestoreUri=null}){Text("انصراف")}}
+    )
+
+    if (showLocalRestoreConfirm) AlertDialog(
+        onDismissRequest={showLocalRestoreConfirm=false},
+        containerColor=Panel,
+        title={Text("بازیابی نسخه محلی", color=White)},
+        text={Text("اطلاعات فعلی با آخرین نسخه محلی جایگزین می‌شود. ادامه می‌دهی؟", color=Muted)},
+        confirmButton={TextButton(onClick={
+            try {
+                BackupManager.restoreLatestLocal(context)
+                message="بازیابی نسخه محلی انجام شد. برنامه را یک‌بار ببند و دوباره باز کن."
+                localInfo=BackupManager.latestLocalBackup(context)
+            } catch(error:Exception) {
+                message=error.message ?: "بازیابی نسخه محلی ناموفق بود."
+            }
+            showLocalRestoreConfirm=false
+        }){Text("بازیابی")}},
+        dismissButton={TextButton(onClick={showLocalRestoreConfirm=false}){Text("انصراف")}}
+    )
 }
 
 
