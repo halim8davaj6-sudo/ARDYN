@@ -1,36 +1,15 @@
-ARDYN
+# ALPHA Shift
 
-Personal AI Assistant & Intelligent Management Platform
+اپلیکیشن مستقل اندروید برای مدیریت شیفت‌های دو محل کار، تقویم شمسی و دستیار شخصی ALPHA.
 
-ARDYN is an ambitious intelligent platform designed to bring personal management, AI-powered assistance, automation, and integrated digital workflows into one unified ecosystem.
+## دامنه نسخه اول
+- مدیریت اورژانس ۱۱۵ و درمانگاه تأمین اجتماعی
+- ثبت و محاسبه مدت شیفت‌ها، شامل شیفت‌های عبوری از نیمه‌شب
+- تقویم شمسی و مدیریت مرخصی در گام‌های بعدی
+- رابط کاربری فارسی و پشتیبانی از حالت آفلاین برای قابلیت‌های ضروری
 
-Vision
+## وضعیت
+اسکلت اولیه Android با Kotlin و Jetpack Compose ایجاد شده است. این نسخه هنوز APK تأییدشده یا محصول آماده استفاده نیست؛ مراحل بعدی شامل تکمیل تقویم/موتور شیفت، آزمون‌ها و ساخت APK است.
 
-To build a reliable, intelligent, adaptive, and user-centered platform that simplifies complex tasks and helps users manage their personal and professional lives.
-
-Core Architecture
-
-ARDYN is built around ALPHA, its intelligent core engine, designed to coordinate system capabilities, support decision-making, manage workflows, and continuously monitor system health and quality.
-
-Development Principles
-
-- Modular and scalable architecture
-- Security and privacy by design
-- Intelligent automation and adaptive optimization
-- Reliable data governance and lifecycle management
-- Consistent user experience and accessibility
-- Continuous testing, monitoring, and quality assurance
-
-Project Status
-
-ARDYN is currently in its initial development and architecture implementation phase.
-
-Features and capabilities are subject to progressive design, implementation, testing, and validation.
-
-Repository
-
-This repository contains the source code, architecture documentation, development resources, and project materials for ARDYN.
-
----
-
-ARDYN — Intelligence. Integration. Control.
+## ساخت
+پروژه با Android Gradle Plugin و Kotlin DSL تنظیم شده است. برای ساخت محلی، Android SDK و Gradle سازگار لازم است.
