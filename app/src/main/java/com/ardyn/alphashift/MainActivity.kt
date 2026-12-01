@@ -630,6 +630,116 @@ private fun AlphaShiftApp() {
 }
 
 
+@Composable private fun WorkplaceManagementCard(workplaces:List<Workplace>, onChanged:()->Unit) {
+    val context=LocalContext.current
+    val repository=remember(context) { WorkplaceRepository(context) }
+    var editing by remember { mutableStateOf<Workplace?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var travel by remember { mutableStateOf("15") }
+    var message by remember { mutableStateOf("") }
+    val dialogOpen=adding || editing!=null
+
+    CardBox(border=Blue.copy(.5f)) {
+        Text("مدیریت محل‌های کار", color=Blue, fontWeight=FontWeight.Bold, fontSize=16.sp)
+        Text("ALPHA Shift برای یک شغل یا چند شغل طراحی شده است. هر محل کار برنامه و محاسبات مستقل خودش را دارد.", color=Muted, fontSize=11.sp)
+        Text("محل‌های فعال: ${workplaces.count { it.isEnabled }}  •  مجموع ثبت‌شده: ${workplaces.size}", color=Teal, fontSize=11.sp)
+        workplaces.forEach { wp ->
+            Divider(color=Muted.copy(.16f))
+            Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text(wp.name, color=White, fontSize=13.sp, fontWeight=FontWeight.SemiBold)
+                    Text(
+                        when(wp.category) {
+                            WorkplaceCategory.EMERGENCY_115 -> "الگوی اورژانس ۱۱۵"
+                            WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "الگوی درمانگاه"
+                            WorkplaceCategory.CUSTOM -> "محل کار با ساعت شیفت دلخواه"
+                        } + "  •  انتقال: ${wp.defaultTravelMinutes} دقیقه",
+                        color=Muted, fontSize=10.sp
+                    )
+                }
+                Switch(
+                    checked=wp.isEnabled,
+                    onCheckedChange={ enabled ->
+                        repository.setEnabled(wp.id, enabled)
+                        onChanged()
+                    }
+                )
+                TextButton(onClick={
+                    editing=wp
+                    adding=false
+                    name=wp.name
+                    travel=wp.defaultTravelMinutes.toString()
+                    message=""
+                }) { Text("ویرایش", color=Blue, fontSize=11.sp) }
+                if(wp.category==WorkplaceCategory.CUSTOM) {
+                    TextButton(onClick={
+                        runCatching { repository.deleteCustom(wp.id) }
+                            .onSuccess { message="محل کار حذف شد."; onChanged() }
+                            .onFailure { message=it.message ?: "حذف انجام نشد." }
+                    }) { Text("حذف", color=Red, fontSize=11.sp) }
+                }
+            }
+        }
+        Button(
+            onClick={ adding=true; editing=null; name=""; travel="15"; message="" },
+            modifier=Modifier.fillMaxWidth(),
+            colors=ButtonDefaults.buttonColors(containerColor=Blue)
+        ) { Text("افزودن محل کار جدید", color=Navy, fontWeight=FontWeight.Bold) }
+        if(message.isNotBlank()) Text(message, color=Teal, fontSize=11.sp)
+        Text("برای استفاده از یک شغل، محل دیگر را غیرفعال کن. محل‌های پیش‌فرض حذف نمی‌شوند تا اطلاعات و شیفت‌های قبلی محفوظ بمانند.", color=Gold, fontSize=10.sp)
+    }
+
+    if(dialogOpen) AlertDialog(
+        onDismissRequest={ adding=false; editing=null },
+        containerColor=Panel,
+        title={ Text(if(adding) "افزودن محل کار" else "ویرایش محل کار", color=White) },
+        text={
+            Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                OutlinedTextField(
+                    value=name,
+                    onValueChange={name=it},
+                    label={Text("نام محل کار")},
+                    singleLine=true,
+                    modifier=Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value=travel,
+                    onValueChange={if(it.all(Char::isDigit)) travel=it},
+                    label={Text("زمان رفت‌وآمد به دقیقه")},
+                    singleLine=true,
+                    modifier=Modifier.fillMaxWidth()
+                )
+                if(adding) Text("محل جدید با الگوی ساعت دلخواه ساخته می‌شود؛ ساعت شیفت را هنگام ثبت هر شیفت وارد می‌کنی.", color=Muted, fontSize=10.sp)
+            }
+        },
+        confirmButton={
+            TextButton(onClick={
+                runCatching {
+                    val old=editing
+                    val item=Workplace(
+                        id=old?.id ?: UUID.randomUUID().toString(),
+                        name=name.trim(),
+                        category=old?.category ?: WorkplaceCategory.CUSTOM,
+                        defaultTravelMinutes=travel.toIntOrNull() ?: 15,
+                        isEnabled=old?.isEnabled ?: true
+                    )
+                    repository.save(item)
+                }.onSuccess {
+                    adding=false
+                    editing=null
+                    message="تنظیمات محل کار ذخیره شد."
+                    onChanged()
+                }.onFailure { message=it.message ?: "ذخیره انجام نشد." }
+            }, enabled=name.isNotBlank() && (travel.toIntOrNull() in 0..360)) {
+                Text("ذخیره")
+            }
+        },
+        dismissButton={TextButton(onClick={adding=false;editing=null}){Text("انصراف")}}
+    )
+}
+
+
 @Composable private fun BackupSettingsCard() {
     val context = LocalContext.current
     var password by remember { mutableStateOf("") }
