@@ -13,3 +13,7 @@
 
 ## ساخت
 پروژه با Android Gradle Plugin و Kotlin DSL تنظیم شده است. برای ساخت محلی، Android SDK و Gradle سازگار لازم است.
+
+
+## Build automation
+Pushes to `alpha-shift-foundation` run the Android debug APK build workflow.
