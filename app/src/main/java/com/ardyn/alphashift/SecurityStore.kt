@@ -46,6 +46,8 @@ object SecurityStore {
         finally { spec.clearPassword() }
     }
 
+    fun isBiometricEnabled(context:Context):Boolean = context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getBoolean("biometric_enabled",false)
+
     fun markBackground(context:Context) {
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putLong("background_at",System.currentTimeMillis()).apply()
     }
