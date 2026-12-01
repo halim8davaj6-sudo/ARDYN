@@ -1,6 +1,7 @@
 package com.ardyn.alphashift
 
 import android.content.Context
+import com.ardyn.alphashift.backup.BackupScheduler
 import android.util.Base64
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -26,6 +27,7 @@ object SecurityStore {
             .putString("pin_hash",Base64.encodeToString(hash,Base64.NO_WRAP))
             .putLong("background_at",0L)
             .apply()
+        BackupScheduler.requestNow(context)
     }
 
     fun verifyPin(context: Context, pin: String): Boolean {
@@ -58,6 +60,7 @@ object SecurityStore {
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
             .putString("pattern_salt",Base64.encodeToString(salt,Base64.NO_WRAP))
             .putString("pattern_hash",Base64.encodeToString(hash,Base64.NO_WRAP)).apply()
+        BackupScheduler.requestNow(context)
     }
 
     fun verifyPattern(context:Context, pattern:List<Int>):Boolean {
