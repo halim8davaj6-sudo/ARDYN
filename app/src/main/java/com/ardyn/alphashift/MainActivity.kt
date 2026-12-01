@@ -41,6 +41,7 @@ import com.ardyn.alphashift.shift.ShiftTemplates
 import com.ardyn.alphashift.shift.ShiftEntryFactory
 import com.ardyn.alphashift.shift.ShiftRepository
 import com.ardyn.alphashift.shift.ShiftConflictDetector
+import com.ardyn.alphashift.shift.ShiftCalculator
 import com.ardyn.alphashift.shift.ShiftConflictType
 import java.util.UUID
 
@@ -247,6 +248,7 @@ private fun AlphaShiftApp() {
     var entries by remember(wp.id) { mutableStateOf(repository.getForWorkplace(wp.id)) }
     var message by remember(wp.id) { mutableStateOf("") }
     var conflictRefresh by remember(wp.id) { mutableIntStateOf(0) }
+    var detailEntry by remember(wp.id) { mutableStateOf<com.ardyn.alphashift.domain.ShiftEntry?>(null) }
     val conflicts = remember(conflictRefresh) { ShiftConflictDetector.detect(repository.getAll(), DefaultWorkplaces.all) }
 
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
@@ -327,10 +329,11 @@ private fun AlphaShiftApp() {
             } else {
                 entries.sortedByDescending { it.jalaliDate }.forEach { entry ->
                     Divider(color=accent.copy(.18f))
-                    Row(verticalAlignment=Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { detailEntry=entry }, verticalAlignment=Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
                             Text("${entry.jalaliDate}  •  ${entry.code.name}", color=White, fontWeight=FontWeight.Bold, fontSize=13.sp)
                             Text(if(entry.code==ShiftCode.OFF || entry.code==ShiftCode.H || entry.code==ShiftCode.S) "غیرکاری / مرخصی" else "${entry.start} تا ${entry.end}", color=Muted, fontSize=11.sp)
+                            Text("برای مشاهده جزئیات لمس کن", color=Blue.copy(.85f), fontSize=9.sp)
                         }
                         TextButton(onClick={
                             selectedDate=entry.jalaliDate
@@ -381,6 +384,36 @@ private fun AlphaShiftApp() {
                 }
             }
         }
+    }
+
+    detailEntry?.let { entry ->
+        val duration = ShiftCalculator.duration(entry)
+        fun formatMinutes(minutes:Int):String = "%02d:%02d".format(minutes / 60, minutes % 60)
+        AlertDialog(
+            onDismissRequest={ detailEntry=null },
+            containerColor=Panel,
+            title={ Text("جزئیات شیفت", color=White, fontWeight=FontWeight.Bold) },
+            text={
+                Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                    Text(wp.name, color=Teal, fontWeight=FontWeight.Bold)
+                    Text("تاریخ: ${entry.jalaliDate}", color=White)
+                    Text("کد شیفت: ${entry.code.name}", color=White)
+                    if(entry.code==ShiftCode.OFF || entry.code==ShiftCode.H || entry.code==ShiftCode.S) {
+                        Text(if(entry.code==ShiftCode.OFF) "روز غیرکاری" else if(entry.code==ShiftCode.H) "مرخصی استحقاقی" else "مرخصی استعلاجی", color=Muted)
+                    } else {
+                        Text("ساعت شروع: ${entry.start}", color=White)
+                        Text("ساعت پایان: ${entry.end}", color=White)
+                        Divider(color=Muted.copy(.25f))
+                        Text("مدت حضور خام: ${formatMinutes(duration.grossMinutes)}", color=White)
+                        Text("کسر استراحت: ${formatMinutes(duration.breakMinutes)}", color=Gold)
+                        Text("کارکرد خالص: ${formatMinutes(duration.netMinutes)}", color=Teal, fontWeight=FontWeight.Bold)
+                    }
+                }
+            },
+            confirmButton={
+                TextButton(onClick={ detailEntry=null }) { Text("بستن", color=Blue) }
+            }
+        )
     }
 }
 
