@@ -1,6 +1,7 @@
 package com.ardyn.alphashift.shift
 
 import android.content.Context
+import com.ardyn.alphashift.backup.BackupScheduler
 import com.ardyn.alphashift.domain.ShiftCode
 import com.ardyn.alphashift.domain.ShiftEntry
 import org.json.JSONArray
@@ -11,7 +12,8 @@ import org.json.JSONObject
  * Uses Android SharedPreferences so essential shift data remains available offline.
  */
 class ShiftRepository(context: Context) {
-    private val preferences = context.applicationContext.getSharedPreferences(
+    private val preferencesContext = context.applicationContext
+    private val preferences = preferencesContext.getSharedPreferences(
         PREFERENCES_NAME,
         Context.MODE_PRIVATE
     )
@@ -69,6 +71,7 @@ class ShiftRepository(context: Context) {
         check(preferences.edit().putString(KEY_ENTRIES, array.toString()).commit()) {
             "Could not save shift entries locally."
         }
+        BackupScheduler.requestNow(preferencesContext)
     }
 
     private companion object {
