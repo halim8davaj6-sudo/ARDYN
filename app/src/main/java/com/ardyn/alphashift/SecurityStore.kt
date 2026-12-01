@@ -46,6 +46,30 @@ object SecurityStore {
         finally { spec.clearPassword() }
     }
 
+    fun hasPattern(context:Context):Boolean {
+        val p=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
+        return p.contains("pattern_hash") && p.contains("pattern_salt")
+    }
+
+    fun setPattern(context:Context, pattern:List<Int>) {
+        require(pattern.size>=4 && pattern.distinct().size==pattern.size && pattern.all { it in 0..8 })
+        val salt=ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val hash=derive(pattern.joinToString(","),salt)
+        context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
+            .putString("pattern_salt",Base64.encodeToString(salt,Base64.NO_WRAP))
+            .putString("pattern_hash",Base64.encodeToString(hash,Base64.NO_WRAP)).apply()
+    }
+
+    fun verifyPattern(context:Context, pattern:List<Int>):Boolean {
+        if(pattern.size<4 || pattern.distinct().size!=pattern.size || pattern.any { it !in 0..8 }) return false
+        val p=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
+        return try {
+            val salt=Base64.decode(p.getString("pattern_salt",null) ?: return false,Base64.NO_WRAP)
+            val expected=Base64.decode(p.getString("pattern_hash",null) ?: return false,Base64.NO_WRAP)
+            MessageDigest.isEqual(expected,derive(pattern.joinToString(","),salt))
+        } catch (_:Exception) { false }
+    }
+
     fun isBiometricEnabled(context:Context):Boolean = context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getBoolean("biometric_enabled",false)
 
     fun markBackground(context:Context) {
