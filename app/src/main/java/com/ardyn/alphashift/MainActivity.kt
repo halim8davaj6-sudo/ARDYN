@@ -19,6 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -104,7 +109,7 @@ private fun AlphaShiftApp() {
         }
         CardBox(border=Gold.copy(.35f)) {
             Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                Surface(shape=CircleShape, color=Panel2, border=BorderStroke(1.dp, Teal.copy(.65f))) { Text("🤖", Modifier.padding(10.dp), fontSize=27.sp) }
+                RobotAvatar(58.dp)
                 Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                     Text("دستیار ALPHA", color=White, fontWeight=FontWeight.Bold, fontSize=16.sp)
                     Text("برای برنامه‌ریزی و گفتگو آماده‌ام", color=Muted, fontSize=11.sp)
@@ -210,14 +215,7 @@ private fun AlphaShiftApp() {
                             .padding(9.dp),
                         contentAlignment=Alignment.Center
                     ) {
-                        Surface(
-                            shape=CircleShape,
-                            color=Color(0xFF1A4562),
-                            border=BorderStroke(2.dp, Teal.copy(.85f)),
-                            shadowElevation=12.dp
-                        ) {
-                            Text("🤖", Modifier.padding(25.dp), fontSize=76.sp)
-                        }
+                        RobotAvatar(142.dp)
                     }
                     Text("من ALPHA هستم", color=White, fontSize=23.sp, fontWeight=FontWeight.Bold)
                     Text("دستیار مدیریت شیفت و برنامه روزانه", color=Muted, fontSize=12.sp)
@@ -253,6 +251,31 @@ private fun AlphaShiftApp() {
         }
     }
 }
+@Composable private fun RobotAvatar(size: Dp) {
+    Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        // Compact white/silver robotic head with an ocean-blue display face.
+        drawRoundRect(Color(0xFF9CB8C9), Offset(w*.08f,h*.20f), Size(w*.84f,h*.68f), CornerRadius(w*.22f))
+        drawRoundRect(Color(0xFFF1F7FA), Offset(w*.13f,h*.13f), Size(w*.74f,h*.73f), CornerRadius(w*.22f))
+        drawRoundRect(Color(0xFF6E91A7), Offset(w*.20f,h*.29f), Size(w*.60f,h*.42f), CornerRadius(w*.15f))
+        drawRoundRect(Color(0xFF092B49), Offset(w*.22f,h*.31f), Size(w*.56f,h*.37f), CornerRadius(w*.13f))
+        // Soft luminous eyes.
+        drawCircle(Color(0xFF35E0D0).copy(alpha=.22f), w*.105f, Offset(w*.37f,h*.48f))
+        drawCircle(Color(0xFF35E0D0).copy(alpha=.22f), w*.63f, Offset(w*.48f,h*.48f))
+        drawCircle(Color(0xFF72F8EC), w*.055f, Offset(w*.37f,h*.48f))
+        drawCircle(Color(0xFF72F8EC), w*.055f, Offset(w*.63f,h*.48f))
+        // Small medical-inspired forehead mark; red is deliberately minimal.
+        drawRoundRect(Color(0xFF35C9E8), Offset(w*.46f,h*.19f), Size(w*.08f,h*.035f), CornerRadius(w*.02f))
+        drawRoundRect(Color(0xFF35C9E8), Offset(w*.485f,h*.165f), Size(w*.03f,h*.085f), CornerRadius(w*.015f))
+        // Side modules and lower silver jaw.
+        drawRoundRect(Color(0xFFB8CDD8), Offset(w*.035f,h*.36f), Size(w*.12f,h*.25f), CornerRadius(w*.05f))
+        drawRoundRect(Color(0xFFB8CDD8), Offset(w*.845f,h*.36f), Size(w*.12f,h*.25f), CornerRadius(w*.05f))
+        drawRoundRect(Color(0xFFB9CBD5), Offset(w*.32f,h*.73f), Size(w*.36f,h*.055f), CornerRadius(w*.025f))
+        drawCircle(Color(0xFF45C8FF), w*.018f, Offset(w*.5f,h*.81f))
+    }
+}
+
 @Composable private fun ChoiceCard(title:String, selected:String, options:List<String>, onSelect:(String)->Unit) {
     CardBox {
         Text(title, color=White, fontWeight=FontWeight.Bold)
