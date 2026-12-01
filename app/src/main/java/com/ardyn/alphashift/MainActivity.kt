@@ -274,7 +274,7 @@ private fun AlphaShiftApp() {
     Card(onClick=onClick, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(22.dp), colors=CardDefaults.cardColors(containerColor=Panel), border=BorderStroke(1.dp,accent.copy(.55f))) {
         Column(Modifier.padding(17.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Surface(shape=RoundedCornerShape(12.dp), color=accent.copy(.14f)) { Text(if(emergency) "۱۱۵" else "✚", Modifier.padding(horizontal=13.dp, vertical=9.dp), color=accent, fontWeight=FontWeight.Bold) }
+                Surface(shape=RoundedCornerShape(12.dp), color=accent.copy(.14f)) { Text(when(wp.category) { WorkplaceCategory.EMERGENCY_115 -> "۱۱۵"; WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "✚"; WorkplaceCategory.CUSTOM -> "◆" }, Modifier.padding(horizontal=13.dp, vertical=9.dp), color=accent, fontWeight=FontWeight.Bold) }
                 Spacer(Modifier.weight(1f)); Text(categoryLabel, color=accent, fontSize=11.sp)
             }
             Text(wp.name, color=White, fontSize=19.sp, fontWeight=FontWeight.Bold)
@@ -746,7 +746,7 @@ private fun AlphaShiftApp() {
                     message="تنظیمات محل کار ذخیره شد."
                     onChanged()
                 }.onFailure { message=it.message ?: "ذخیره انجام نشد." }
-            }, enabled=name.isNotBlank() && (travel.toIntOrNull() in 0..360)) {
+            }, enabled=name.isNotBlank() && (travel.toIntOrNull()?.let { it in 0..360 } == true)) {
                 Text("ذخیره")
             }
         },
