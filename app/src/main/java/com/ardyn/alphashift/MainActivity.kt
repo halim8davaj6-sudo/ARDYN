@@ -62,6 +62,22 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AlphaShiftApp() {
+    val context = LocalContext.current
+    val onboardingPrefs = remember(context) { context.getSharedPreferences("alpha_shift_onboarding", android.content.Context.MODE_PRIVATE) }
+    var hasEntered by remember { mutableStateOf(onboardingPrefs.getBoolean("guest_entered", false)) }
+    if (!hasEntered) {
+        MaterialTheme(colorScheme=scheme) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Surface(Modifier.fillMaxSize(), color=Navy) {
+                    WelcomePage(onGuest={
+                        onboardingPrefs.edit().putBoolean("guest_entered", true).apply()
+                        hasEntered=true
+                    })
+                }
+            }
+        }
+        return
+    }
     var tab by remember { mutableIntStateOf(0) }
     var workplace by remember { mutableStateOf<Workplace?>(null) }
     var avatar by remember { mutableStateOf("مرد") }
@@ -86,6 +102,58 @@ private fun AlphaShiftApp() {
                     BottomBar(tab) { tab=it; workplace=null }
                 }
             }
+        }
+    }
+}
+
+@Composable private fun WelcomePage(onGuest:()->Unit) {
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B2944), Navy, Color(0xFF101D38))))
+            .padding(horizontal=24.dp, vertical=28.dp),
+        contentAlignment=Alignment.Center
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment=Alignment.CenterHorizontally,
+            verticalArrangement=Arrangement.spacedBy(17.dp)
+        ) {
+            Spacer(Modifier.height(12.dp))
+            Image(painter=painterResource(id=R.drawable.alpha_shift_logo), contentDescription="لوگوی ALPHA Shift", modifier=Modifier.size(112.dp))
+            Text("به ALPHA Shift خوش آمدی", color=White, fontSize=25.sp, fontWeight=FontWeight.Bold, textAlign=TextAlign.Center)
+            Text("همراه هوشمند مدیریت شیفت‌ها و برنامه روزانه تو", color=Muted, fontSize=13.sp, textAlign=TextAlign.Center)
+            CardBox(border=Teal.copy(.55f), background=Color(0xFF102D49)) {
+                Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    RobotAvatar(66.dp)
+                    Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Text("من آلفا هستم", color=White, fontWeight=FontWeight.Bold, fontSize=17.sp)
+                        Text("برای شروع، روش ورودت را انتخاب کن.", color=Muted, fontSize=11.sp)
+                    }
+                }
+            }
+            CardBox {
+                Text("ورود و فعال‌سازی حساب", color=Blue, fontWeight=FontWeight.Bold, fontSize=15.sp)
+                Text("روش ورود را انتخاب کن. اتصال امن این روش‌ها در مرحله بعدی توسعه فعال می‌شود.", color=Muted, fontSize=11.sp)
+                OutlinedButton(onClick={}, enabled=false, modifier=Modifier.fillMaxWidth()) {
+                    Text("ورود با شماره تلفن  •  به‌زودی", color=Muted)
+                }
+                OutlinedButton(onClick={}, enabled=false, modifier=Modifier.fillMaxWidth()) {
+                    Text("ورود با ایمیل  •  به‌زودی", color=Muted)
+                }
+                OutlinedButton(onClick={}, enabled=false, modifier=Modifier.fillMaxWidth()) {
+                    Text("ورود با حساب گوگل  •  به‌زودی", color=Muted)
+                }
+            }
+            Button(
+                onClick=onGuest,
+                modifier=Modifier.fillMaxWidth().height(54.dp),
+                colors=ButtonDefaults.buttonColors(containerColor=Blue),
+                shape=RoundedCornerShape(16.dp)
+            ) {
+                Text("ورود مهمان و استفاده بدون حساب", color=Navy, fontWeight=FontWeight.Bold, fontSize=14.sp)
+            }
+            Text("در حالت مهمان، می‌توانی بدون ساخت حساب و بدون فعال‌سازی آنلاین از امکانات فعلی برنامه استفاده کنی.", color=Muted, fontSize=10.sp, textAlign=TextAlign.Center)
+            Text("ALPHA SHIFT  •  SMART SHIFT COMPANION", color=Blue.copy(.8f), fontSize=9.sp, letterSpacing=1.sp)
         }
     }
 }
