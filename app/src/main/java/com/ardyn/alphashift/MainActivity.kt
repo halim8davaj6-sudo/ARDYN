@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.ardyn.alphashift.calendar.JalaliDate
 import com.ardyn.alphashift.domain.DefaultWorkplaces
 import com.ardyn.alphashift.domain.Workplace
+import com.ardyn.alphashift.domain.WorkplaceCategory
 import com.ardyn.alphashift.shift.ShiftTemplates
 
 private val Navy = Color(0xFF071321)
@@ -190,13 +191,42 @@ private fun HomeScreen(today: String, onWorkplaceSelected: (Workplace) -> Unit) 
 
 @Composable
 private fun WorkplaceScreen(workplace: Workplace, onBack: () -> Unit) {
+    val emergency = workplace.category == WorkplaceCategory.EMERGENCY_115
+    val accent = if (emergency) Color(0xFFFF5B61) else Color(0xFF42C6B5)
+    val deep = if (emergency) Color(0xFF241923) else Color(0xFF102B31)
+    val panel = if (emergency) Color(0xFF35232B) else Color(0xFF173B40)
+    val softAccent = if (emergency) Color(0xFFFFB0A8) else Color(0xFFA8EEE1)
+    val templates = ShiftTemplates.forWorkplace(workplace.category)
+
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        OutlinedButton(onClick = onBack, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, ElectricBlue)) {
-            Text("→ بازگشت به صفحه اصلی", color = ElectricBlue)
+        OutlinedButton(onClick = onBack, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, accent)) {
+            Text("→ بازگشت به صفحه اصلی", color = accent)
         }
-        Text(workplace.name, color = SoftWhite, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("الگوهای شیفت این محل کار", color = Silver, style = MaterialTheme.typography.titleMedium)
-        val templates = ShiftTemplates.forWorkplace(workplace.category)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = deep),
+            border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(if (emergency) "●  اورژانس پیش‌بیمارستانی" else "✚  محیط درمانگاهی", color = accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(workplace.name, color = SoftWhite, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    if (emergency) "پایگاه عملیاتی • آمبولانس • مراقبت فوری" else "کلینیک • اتاق معاینه • مراقبت و پیگیری بیمار",
+                    color = softAccent,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(if (emergency) "۱۱۵" else "درمانگاه", if (emergency) "ECG" else "کلینیک", "شیفت‌ها").forEach { chip ->
+                        Surface(shape = RoundedCornerShape(50), color = accent.copy(alpha = 0.14f)) {
+                            Text(chip, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        Text("الگوهای شیفت", color = SoftWhite, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(if (emergency) "الگوهای ویژه عملیات اورژانس ۱۱۵" else "الگوهای ویژه شیفت درمانگاه", color = Silver, style = MaterialTheme.typography.bodyMedium)
         if (templates.isEmpty()) {
             Text("برای این محل کار هنوز الگویی تعریف نشده است.", color = Silver)
         } else {
@@ -204,15 +234,17 @@ private fun WorkplaceScreen(workplace: Workplace, onBack: () -> Unit) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Panel),
-                    border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.25f))
+                    colors = CardDefaults.cardColors(containerColor = panel),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.28f))
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(template.code.name, color = Gold, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.15f)) {
+                            Text(template.code.name, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), color = accent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(if (template.countsAsWork) "${template.start} تا ${template.end}" else "مرخصی / غیرکاری", color = SoftWhite)
                             if (template.breakMinutes > 0) Text("کسر استراحت: ${template.breakMinutes} دقیقه", color = Silver, style = MaterialTheme.typography.bodySmall)
@@ -221,6 +253,15 @@ private fun WorkplaceScreen(workplace: Workplace, onBack: () -> Unit) {
                 }
             }
         }
-        Text("این صفحه فعلاً الگوها را نمایش می‌دهد؛ ثبت و ذخیره شیفت در مرحله بعد اضافه می‌شود.", color = Silver, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = panel)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(if (emergency) "نمای عملیاتی اورژانس" else "نمای درمانگاهی", color = accent, fontWeight = FontWeight.Bold)
+                Text("این محیط اکنون هویت رنگی اختصاصی دارد. ثبت و ذخیره شیفت‌ها در گام توسعه بعدی فعال می‌شود.", color = Silver, style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }
