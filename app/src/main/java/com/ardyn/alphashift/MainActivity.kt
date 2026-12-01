@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,9 +80,7 @@ private fun AlphaShiftApp() {
             Text("ALPHA", color=White, fontSize=27.sp, fontWeight=FontWeight.Black, letterSpacing=2.sp)
             Text("SMART SHIFT COMPANION", color=Blue, fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
         }
-        Surface(shape=RoundedCornerShape(17.dp), color=Panel2, border=BorderStroke(1.dp, Blue.copy(.65f))) {
-            Text("α", Modifier.padding(horizontal=17.dp, vertical=4.dp), color=Gold, fontSize=32.sp, fontWeight=FontWeight.Bold)
-        }
+        Image(painter=painterResource(id=R.drawable.alpha_shift_logo), contentDescription="لوگوی ALPHA Shift", modifier=Modifier.size(76.dp))
     }
 }
 
