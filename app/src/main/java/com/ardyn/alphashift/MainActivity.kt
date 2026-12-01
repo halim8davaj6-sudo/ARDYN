@@ -16,6 +16,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.LayoutDirection
@@ -66,6 +71,16 @@ private fun AlphaShiftApp() {
     val context = LocalContext.current
     val onboardingPrefs = remember(context) { context.getSharedPreferences("alpha_shift_onboarding", android.content.Context.MODE_PRIVATE) }
     var hasEntered by remember { mutableStateOf(onboardingPrefs.getBoolean("guest_entered", false)) }
+    var locked by remember { mutableStateOf(SecurityStore.shouldLock(context)) }
+    val activity = context as? ComponentActivity
+    DisposableEffect(activity) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) SecurityStore.markBackground(context)
+            if (event == Lifecycle.Event.ON_START) locked = SecurityStore.shouldLock(context)
+        }
+        activity?.lifecycle?.addObserver(observer)
+        onDispose { activity?.lifecycle?.removeObserver(observer) }
+    }
     if (!hasEntered) {
         MaterialTheme(colorScheme=scheme) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -74,6 +89,16 @@ private fun AlphaShiftApp() {
                         onboardingPrefs.edit().putBoolean("guest_entered", true).apply()
                         hasEntered=true
                     })
+                }
+            }
+        }
+        return
+    }
+    if (locked) {
+        MaterialTheme(colorScheme=scheme) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Surface(Modifier.fillMaxSize(), color=Navy) {
+                    PinLockScreen(onUnlock={ locked=false })
                 }
             }
         }
@@ -561,10 +586,68 @@ private fun AlphaShiftApp() {
         PageTitle("تنظیمات", "شخصی‌سازی تجربه ALPHA Shift")
         ChoiceCard("آواتار ALPHA", avatar, listOf("مرد","زن"), setAvatar)
         ChoiceCard("صدای ALPHA", voice, listOf("مرد","زن"), setVoice)
+        SecuritySettingsCard()
         listOf("زبان برنامه  •  فارسی","تقویم پیش‌فرض  •  هجری شمسی","قالب ساعت  •  ۲۴ ساعته","فاصله پیش‌فرض بین محل‌ها  •  ۱۵ دقیقه","پشتیبان‌گیری و امنیت داده‌ها").forEach {
             CardBox { Text(it, color=White, fontSize=13.sp) }
         }
         CardBox { Text("درباره برنامه", color=Gold, fontWeight=FontWeight.Bold); Text("ALPHA Shift  •  نسخه آزمایشی طراحی رابط کاربری", color=Muted, fontSize=11.sp) }
+    }
+}
+
+
+@Composable private fun SecuritySettingsCard() {
+    val context=LocalContext.current
+    val prefs=remember(context) { context.getSharedPreferences("alpha_security", android.content.Context.MODE_PRIVATE) }
+    var pinSet by remember { mutableStateOf(SecurityStore.hasPin(context)) }
+    var first by remember { mutableStateOf("") }
+    var second by remember { mutableStateOf("") }
+    var showSetup by remember { mutableStateOf(false) }
+    var timeout by remember { mutableIntStateOf(prefs.getInt("timeout_seconds", 60)) }
+    CardBox(border=Teal.copy(.45f)) {
+        Text("امنیت و قفل برنامه", color=Teal, fontWeight=FontWeight.Bold)
+        Text(if(pinSet) "رمز ورود برنامه فعال است." else "برای فعال‌کردن قفل، یک رمز چهاررقمی تعیین کن.", color=Muted, fontSize=11.sp)
+        Button(onClick={ showSetup=true; first=""; second="" }, modifier=Modifier.fillMaxWidth(), colors=ButtonDefaults.buttonColors(containerColor=Blue)) {
+            Text(if(pinSet) "تغییر رمز چهاررقمی" else "تنظیم رمز چهاررقمی", color=Navy)
+        }
+        Text("قفل خودکار پس از خروج از برنامه", color=White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
+        val options=listOf(0 to "بلافاصله", 30 to "۳۰ ثانیه", 60 to "۱ دقیقه", 120 to "۲ دقیقه", 300 to "۵ دقیقه", 600 to "۱۰ دقیقه", 900 to "۱۵ دقیقه", 1800 to "۳۰ دقیقه", 3600 to "۱ ساعت", -1 to "غیرفعال")
+        options.forEach { (seconds,label) ->
+            Row(Modifier.fillMaxWidth().clickable { timeout=seconds; prefs.edit().putInt("timeout_seconds",seconds).apply() }.padding(vertical=3.dp), verticalAlignment=Alignment.CenterVertically) {
+                RadioButton(selected=timeout==seconds, onClick={ timeout=seconds; prefs.edit().putInt("timeout_seconds",seconds).apply() })
+                Text(label, color=White, fontSize=12.sp)
+            }
+        }
+        if(!pinSet) Text("تا زمانی که رمز تنظیم نشود، قفل خودکار فعال نخواهد شد.", color=Gold, fontSize=10.sp)
+    }
+    if(showSetup) AlertDialog(
+        onDismissRequest={showSetup=false},
+        title={Text("تنظیم رمز چهاررقمی")},
+        text={
+            Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.OutlinedTextField(value=first,onValueChange={if(it.length<=4 && it.all(Char::isDigit)) first=it},label={Text("رمز جدید")},singleLine=true,visualTransformation=PasswordVisualTransformation(),keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
+                androidx.compose.material3.OutlinedTextField(value=second,onValueChange={if(it.length<=4 && it.all(Char::isDigit)) second=it},label={Text("تکرار رمز")},singleLine=true,visualTransformation=PasswordVisualTransformation(),keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
+                if(first.isNotEmpty() && second.isNotEmpty() && first!=second) Text("دو رمز یکسان نیستند.",color=Red,fontSize=11.sp)
+            }
+        },
+        confirmButton={ TextButton(onClick={
+            if(first.length==4 && first==second) { SecurityStore.setPin(context,first); pinSet=true; showSetup=false }
+        }, enabled=first.length==4 && first==second) { Text("ذخیره") } },
+        dismissButton={TextButton(onClick={showSetup=false}){Text("انصراف")}}
+    )
+}
+
+@Composable private fun PinLockScreen(onUnlock:()->Unit) {
+    val context=LocalContext.current
+    var pin by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Center) {
+        RobotAvatar(100.dp)
+        Text("قفل امنیتی ALPHA Shift", color=White, fontSize=21.sp, fontWeight=FontWeight.Bold)
+        Text("برای ادامه، رمز چهاررقمی را وارد کن.", color=Muted, fontSize=12.sp)
+        Spacer(Modifier.height(18.dp))
+        androidx.compose.material3.OutlinedTextField(value=pin,onValueChange={if(it.length<=4 && it.all(Char::isDigit)){pin=it;error=false}},label={Text("رمز چهاررقمی")},singleLine=true,visualTransformation=PasswordVisualTransformation(),keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
+        if(error) Text("رمز واردشده صحیح نیست.",color=Red,fontSize=11.sp)
+        Button(onClick={ if(SecurityStore.verifyPin(context,pin)) { SecurityStore.clearBackground(context); onUnlock() } else { error=true; pin="" } }, enabled=pin.length==4, modifier=Modifier.fillMaxWidth().padding(top=14.dp), colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("باز کردن قفل",color=Navy) }
     }
 }
 
