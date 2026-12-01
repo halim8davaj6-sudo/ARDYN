@@ -14,6 +14,7 @@ object ShiftCalculator {
             return WorkDuration(0, 0)
         }
         val gross = grossDuration(entry.start, entry.end)
+        require(entry.breakMinutes <= gross) { "Break cannot exceed shift duration." }
         return WorkDuration(gross, entry.breakMinutes)
     }
 
@@ -24,8 +25,13 @@ object ShiftCalculator {
         return endMinute - startMinute
     }
 
+    fun totalNetMinutes(entries: Iterable<ShiftEntry>, workplaceId: String? = null): Int =
+        entries.asSequence()
+            .filter { workplaceId == null || it.workplaceId == workplaceId }
+            .sumOf { duration(it).netMinutes }
+
     private fun parse(value: String): Int {
-        require(value.matches(Regex("""(?:[01]\\d|2[0-3]):[0-5]\\d"""))) {
+        require(value.matches(Regex("""(?:[01]\d|2[0-3]):[0-5]\d"""))) {
             "Time must use HH:mm."
         }
         val (hour, minute) = value.split(":").map(String::toInt)
