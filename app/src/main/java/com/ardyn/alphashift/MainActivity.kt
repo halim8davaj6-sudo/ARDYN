@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,16 +31,17 @@ import com.ardyn.alphashift.domain.Workplace
 import com.ardyn.alphashift.domain.WorkplaceCategory
 import com.ardyn.alphashift.shift.ShiftTemplates
 
-private val Navy = Color(0xFF061321)
-private val Panel = Color(0xFF10243A)
-private val Panel2 = Color(0xFF17334E)
-private val Blue = Color(0xFF39AEFF)
-private val Gold = Color(0xFFFFC96B)
-private val White = Color(0xFFF3F7FC)
-private val Muted = Color(0xFFB4C4D5)
-private val Teal = Color(0xFF48C9B8)
-private val Red = Color(0xFFFF6870)
-private val scheme = darkColorScheme(primary=Blue, onPrimary=Navy, secondary=Gold, background=Navy, onBackground=White, surface=Panel, onSurface=White, surfaceVariant=Panel2, onSurfaceVariant=Muted)
+private val Navy = Color(0xFF081B30)
+private val Panel = Color(0xFF12324D)
+private val Panel2 = Color(0xFF1B4B68)
+private val Blue = Color(0xFF45C8FF)
+private val Gold = Color(0xFFF4CD83)
+private val White = Color(0xFFF5FAFF)
+private val Muted = Color(0xFFBDD3E5)
+private val Teal = Color(0xFF35E0D0)
+private val Red = Color(0xFFFF788A)
+private val Violet = Color(0xFF6255A8)
+private val scheme = darkColorScheme(primary=Blue, onPrimary=Navy, secondary=Teal, background=Navy, onBackground=White, surface=Panel, onSurface=White, surfaceVariant=Panel2, onSurfaceVariant=Muted)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { AlphaShiftApp() } }
@@ -101,7 +104,7 @@ private fun AlphaShiftApp() {
         }
         CardBox(border=Gold.copy(.35f)) {
             Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                Surface(shape=CircleShape, color=Panel2, border=BorderStroke(1.dp, Gold.copy(.5f))) { Text("α", Modifier.padding(12.dp), color=Gold, fontSize=27.sp, fontWeight=FontWeight.Bold) }
+                Surface(shape=CircleShape, color=Panel2, border=BorderStroke(1.dp, Teal.copy(.65f))) { Text("🤖", Modifier.padding(10.dp), fontSize=27.sp) }
                 Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                     Text("دستیار ALPHA", color=White, fontWeight=FontWeight.Bold, fontSize=16.sp)
                     Text("برای برنامه‌ریزی و گفتگو آماده‌ام", color=Muted, fontSize=11.sp)
@@ -185,15 +188,51 @@ private fun AlphaShiftApp() {
 @Composable private fun AssistantPage(avatar:String, setAvatar:(String)->Unit, voice:String, setVoice:(String)->Unit, continuous:Boolean, setContinuous:(Boolean)->Unit) {
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
         PageTitle("دستیار ALPHA", "همراه هوشمند مدیریت برنامه‌های کاری")
-        CardBox(border=Blue.copy(.55f)) {
-            Box(Modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
-                Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Surface(shape=CircleShape, color=Panel2, border=BorderStroke(2.dp,Blue.copy(.7f))) {
-                        Text(if(avatar=="مرد") "🤖" else "👩‍🚀", Modifier.padding(27.dp), fontSize=53.sp)
+        CardBox(border=Teal.copy(.72f), background=Color(0xFF102D49)) {
+            Box(
+                Modifier.fillMaxWidth()
+                    .background(
+                        Brush.radialGradient(
+                            colors=listOf(Color(0xFF176D83), Color(0xFF173B5B), Color(0xFF172344), Color(0xFF102D49))
+                        ),
+                        RoundedCornerShape(24.dp)
+                    )
+                    .padding(vertical=22.dp, horizontal=12.dp),
+                contentAlignment=Alignment.Center
+            ) {
+                Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(11.dp)) {
+                    Box(
+                        Modifier.size(174.dp)
+                            .background(
+                                Brush.radialGradient(listOf(Teal.copy(alpha=.28f), Blue.copy(alpha=.12f), Color.Transparent)),
+                                CircleShape
+                            )
+                            .padding(9.dp),
+                        contentAlignment=Alignment.Center
+                    ) {
+                        Surface(
+                            shape=CircleShape,
+                            color=Color(0xFF1A4562),
+                            border=BorderStroke(2.dp, Teal.copy(.85f)),
+                            shadowElevation=12.dp
+                        ) {
+                            Text("🤖", Modifier.padding(25.dp), fontSize=76.sp)
+                        }
                     }
-                    Text("من ALPHA هستم", color=White, fontSize=21.sp, fontWeight=FontWeight.Bold)
-                    Text("دستیار مدیریت شیفت و برنامه روزانه", color=Muted, fontSize=11.sp)
-                    Button(onClick={}, enabled=false, colors=ButtonDefaults.buttonColors(disabledContainerColor=Blue.copy(.25f))) { Text("🎙  مکالمه صوتی • در حال آماده‌سازی", color=White, fontSize=11.sp) }
+                    Text("من ALPHA هستم", color=White, fontSize=23.sp, fontWeight=FontWeight.Bold)
+                    Text("دستیار مدیریت شیفت و برنامه روزانه", color=Muted, fontSize=12.sp)
+                    Surface(shape=RoundedCornerShape(50), color=Teal.copy(alpha=.15f), border=BorderStroke(1.dp, Teal.copy(.45f))) {
+                        Text("●  آماده همراهی", Modifier.padding(horizontal=18.dp, vertical=8.dp), color=Teal, fontSize=11.sp, fontWeight=FontWeight.SemiBold)
+                    }
+                    Button(
+                        onClick={},
+                        enabled=false,
+                        colors=ButtonDefaults.buttonColors(disabledContainerColor=Blue.copy(.22f)),
+                        shape=RoundedCornerShape(50),
+                        contentPadding=PaddingValues(horizontal=22.dp, vertical=11.dp)
+                    ) {
+                        Text("🎙  مکالمه صوتی در نسخه بعد فعال می‌شود", color=White, fontSize=11.sp)
+                    }
                 }
             }
         }
@@ -201,14 +240,19 @@ private fun AlphaShiftApp() {
         ChoiceCard("صدای دستیار", voice, listOf("مرد","زن"), setVoice)
         CardBox {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Text("حالت مکالمه پیوسته", color=White, fontWeight=FontWeight.Bold); Text("پس از فعال‌سازی، نیازمند مجوز و کنترل کاربر است", color=Muted, fontSize=10.sp) }
+                Column(Modifier.weight(1f)) {
+                    Text("حالت مکالمه پیوسته", color=White, fontWeight=FontWeight.Bold)
+                    Text("پس از پیاده‌سازی مکالمه صوتی، با مجوز و کنترل کاربر فعال می‌شود", color=Muted, fontSize=10.sp)
+                }
                 Switch(checked=continuous, onCheckedChange=setContinuous)
             }
         }
-        CardBox { Text("قابلیت‌های دستیار", color=Gold, fontWeight=FontWeight.Bold); Text("ورودی متن و صدا، خواندن برنامه، هشدار تداخل و پیشنهادهای هوشمند در مراحل بعدی به موتور واقعی متصل می‌شوند.", color=Muted, fontSize=11.sp) }
+        CardBox {
+            Text("قابلیت‌های دستیار", color=Gold, fontWeight=FontWeight.Bold)
+            Text("ورودی متن و صدا، خواندن برنامه، هشدار تداخل و پیشنهادهای هوشمند در مراحل بعدی به موتور واقعی متصل می‌شوند.", color=Muted, fontSize=11.sp)
+        }
     }
 }
-
 @Composable private fun ChoiceCard(title:String, selected:String, options:List<String>, onSelect:(String)->Unit) {
     CardBox {
         Text(title, color=White, fontWeight=FontWeight.Bold)
