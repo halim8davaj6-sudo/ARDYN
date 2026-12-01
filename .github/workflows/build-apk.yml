@@ -5,6 +5,10 @@ on:
     branches: [alpha-shift-foundation]
   workflow_dispatch:
 
+concurrency:
+  group: alpha-shift-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
