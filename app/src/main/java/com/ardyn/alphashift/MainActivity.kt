@@ -261,14 +261,24 @@ private fun AlphaShiftApp() {
 @Composable private fun WorkplaceTile(wp:Workplace, onClick:()->Unit) {
     val emergency=wp.category==WorkplaceCategory.EMERGENCY_115
     val accent=if(emergency) Red else Teal
+    val categoryLabel=when(wp.category) {
+        WorkplaceCategory.EMERGENCY_115 -> "اورژانس پیش‌بیمارستانی"
+        WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "محیط درمانگاهی"
+        WorkplaceCategory.CUSTOM -> "محل کار اختصاصی"
+    }
+    val categoryDescription=when(wp.category) {
+        WorkplaceCategory.EMERGENCY_115 -> "پایگاه عملیاتی  •  آمبولانس  •  مراقبت فوری"
+        WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "کلینیک  •  معاینه  •  مراقبت و پیگیری"
+        WorkplaceCategory.CUSTOM -> "ثبت دستی ساعت شروع، پایان و استراحت شیفت"
+    }
     Card(onClick=onClick, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(22.dp), colors=CardDefaults.cardColors(containerColor=Panel), border=BorderStroke(1.dp,accent.copy(.55f))) {
         Column(Modifier.padding(17.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Surface(shape=RoundedCornerShape(12.dp), color=accent.copy(.14f)) { Text(if(emergency) "۱۱۵" else "✚", Modifier.padding(horizontal=13.dp, vertical=9.dp), color=accent, fontWeight=FontWeight.Bold) }
-                Spacer(Modifier.weight(1f)); Text(if(emergency) "اورژانس پیش‌بیمارستانی" else "محیط درمانگاهی", color=accent, fontSize=11.sp)
+                Spacer(Modifier.weight(1f)); Text(categoryLabel, color=accent, fontSize=11.sp)
             }
             Text(wp.name, color=White, fontSize=19.sp, fontWeight=FontWeight.Bold)
-            Text(if(emergency) "پایگاه عملیاتی  •  آمبولانس  •  مراقبت فوری" else "کلینیک  •  معاینه  •  مراقبت و پیگیری", color=Muted, fontSize=11.sp)
+            Text(categoryDescription, color=Muted, fontSize=11.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.End) { Text("ورود به محیط  ←", color=accent, fontWeight=FontWeight.Bold, fontSize=12.sp) }
         }
     }
@@ -290,14 +300,14 @@ private fun AlphaShiftApp() {
     var message by remember(wp.id) { mutableStateOf("") }
     var conflictRefresh by remember(wp.id) { mutableIntStateOf(0) }
     var detailEntry by remember(wp.id) { mutableStateOf<com.ardyn.alphashift.domain.ShiftEntry?>(null) }
-    val conflicts = remember(conflictRefresh, workplaces) { ShiftConflictDetector.detect(repository.getAll(), workplaces) }
+    val conflicts = remember(conflictRefresh, workplaces) { ShiftConflictDetector.detect(repository.getAll().filter { entry -> workplaces.any { it.id==entry.workplaceId && it.isEnabled } }, workplaces.filter { it.isEnabled }) }
 
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
         OutlinedButton(onClick=onBack, border=BorderStroke(1.dp,accent)) { Text("بازگشت به داشبورد", color=accent) }
         CardBox(border=accent.copy(.65f), background=if(emergency) Color(0xFF241A25) else Color(0xFF102D32)) {
-            Text(if(emergency) "●  اورژانس پیش‌بیمارستانی" else "✚  درمانگاه و مراقبت", color=accent, fontWeight=FontWeight.Bold, fontSize=12.sp)
+            Text(when(wp.category) { WorkplaceCategory.EMERGENCY_115 -> "●  اورژانس پیش‌بیمارستانی"; WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "✚  درمانگاه و مراقبت"; WorkplaceCategory.CUSTOM -> "◆  محل کار اختصاصی" }, color=accent, fontWeight=FontWeight.Bold, fontSize=12.sp)
             Text(wp.name, color=White, fontSize=24.sp, fontWeight=FontWeight.Bold)
-            Text(if(emergency) "محیط عملیاتی، آمبولانس و مراقبت فوری" else "فضای کلینیکی، اتاق معاینه و پیگیری بیمار", color=Muted, fontSize=12.sp)
+            Text(when(wp.category) { WorkplaceCategory.EMERGENCY_115 -> "محیط عملیاتی، آمبولانس و مراقبت فوری"; WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "فضای کلینیکی، اتاق معاینه و پیگیری بیمار"; WorkplaceCategory.CUSTOM -> "الگوی اختصاصی با زمان‌بندی قابل ورود توسط کاربر" }, color=Muted, fontSize=12.sp)
         }
 
         CardBox(border=accent.copy(.55f)) {
@@ -396,6 +406,11 @@ private fun AlphaShiftApp() {
                         TextButton(onClick={
                             selectedDate=entry.jalaliDate
                             selectedCode=entry.code
+                            if(wp.category==WorkplaceCategory.CUSTOM) {
+                                customStart=entry.start
+                                customEnd=entry.end
+                                customBreak=entry.breakMinutes.toString()
+                            }
                             editingId=entry.id
                             message=""
                         }) { Text("ویرایش", color=accent, fontSize=11.sp) }
