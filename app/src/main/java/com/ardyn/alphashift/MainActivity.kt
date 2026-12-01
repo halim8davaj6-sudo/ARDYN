@@ -4,264 +4,295 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.ardyn.alphashift.calendar.JalaliDate
 import com.ardyn.alphashift.domain.DefaultWorkplaces
 import com.ardyn.alphashift.domain.Workplace
 import com.ardyn.alphashift.domain.WorkplaceCategory
 import com.ardyn.alphashift.shift.ShiftTemplates
 
-private val Navy = Color(0xFF071321)
+private val Navy = Color(0xFF061321)
 private val Panel = Color(0xFF10243A)
-private val PanelAlt = Color(0xFF142D46)
-private val ElectricBlue = Color(0xFF35A7FF)
-private val Silver = Color(0xFFB8C7D8)
+private val Panel2 = Color(0xFF17334E)
+private val Blue = Color(0xFF39AEFF)
 private val Gold = Color(0xFFFFC96B)
-private val SoftWhite = Color(0xFFF3F7FC)
-
-private val AlphaColors = darkColorScheme(
-    primary = ElectricBlue,
-    onPrimary = Navy,
-    secondary = Gold,
-    onSecondary = Navy,
-    background = Navy,
-    onBackground = SoftWhite,
-    surface = Panel,
-    onSurface = SoftWhite,
-    surfaceVariant = PanelAlt,
-    onSurfaceVariant = Silver,
-    primaryContainer = PanelAlt,
-    onPrimaryContainer = SoftWhite
-)
+private val White = Color(0xFFF3F7FC)
+private val Muted = Color(0xFFB4C4D5)
+private val Teal = Color(0xFF48C9B8)
+private val Red = Color(0xFFFF6870)
+private val scheme = darkColorScheme(primary=Blue, onPrimary=Navy, secondary=Gold, background=Navy, onBackground=White, surface=Panel, onSurface=White, surfaceVariant=Panel2, onSurfaceVariant=Muted)
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent { AlphaShiftApp() }
-    }
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { AlphaShiftApp() } }
 }
 
 @Composable
 private fun AlphaShiftApp() {
-    var selectedWorkplace by remember { mutableStateOf<Workplace?>(null) }
-    val today = JalaliDate.today()
-
-    MaterialTheme(colorScheme = AlphaColors) {
+    var tab by remember { mutableIntStateOf(0) }
+    var workplace by remember { mutableStateOf<Workplace?>(null) }
+    var avatar by remember { mutableStateOf("مرد") }
+    var voice by remember { mutableStateOf("زن") }
+    var continuous by remember { mutableStateOf(false) }
+    MaterialTheme(colorScheme=scheme) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Surface(modifier = Modifier.fillMaxSize(), color = Navy) {
-                Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    BrandHeader()
-                    if (selectedWorkplace == null) {
-                        HomeScreen(today.formatted()) { selectedWorkplace = it }
-                    } else {
-                        WorkplaceScreen(selectedWorkplace!!) { selectedWorkplace = null }
+            Surface(Modifier.fillMaxSize(), color=Navy) {
+                Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=12.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                        Header()
+                        if (workplace != null) WorkplacePage(workplace!!) { workplace=null; tab=0 }
+                        else when(tab) {
+                            0 -> HomePage(onOpen={ workplace=it; tab=1 }, onAssistant={tab=2})
+                            1 -> WorkplacesPage(onOpen={workplace=it})
+                            2 -> AssistantPage(avatar, {avatar=it}, voice, {voice=it}, continuous, {continuous=it})
+                            3 -> CalendarPage()
+                            else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it})
+                        }
+                        Text("ALPHA SHIFT  •  دستیار هوشمند مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
-                    Text(
-                        "ALPHA SHIFT  •  نسخه آزمایشی",
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                        color = Silver,
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center
-                    )
+                    BottomBar(tab) { tab=it; workplace=null }
                 }
             }
         }
     }
 }
 
-@Composable
-private fun BrandHeader() {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("ALPHA", color = SoftWhite, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-            Text("SHIFT  •  SMART WORK MANAGER", color = ElectricBlue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+@Composable private fun Header() {
+    Row(Modifier.fillMaxWidth().padding(top=5.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.SpaceBetween) {
+        Column(verticalArrangement=Arrangement.spacedBy(2.dp)) {
+            Text("ALPHA", color=White, fontSize=27.sp, fontWeight=FontWeight.Black, letterSpacing=2.sp)
+            Text("SMART SHIFT COMPANION", color=Blue, fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
         }
-        Surface(shape = RoundedCornerShape(18.dp), color = PanelAlt, border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.65f))) {
-            Text("α", modifier = Modifier.padding(horizontal = 18.dp, vertical = 5.dp), color = Gold, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Surface(shape=RoundedCornerShape(17.dp), color=Panel2, border=BorderStroke(1.dp, Blue.copy(.65f))) {
+            Text("α", Modifier.padding(horizontal=17.dp, vertical=4.dp), color=Gold, fontSize=32.sp, fontWeight=FontWeight.Bold)
         }
     }
 }
 
-@Composable
-private fun HomeScreen(today: String, onWorkplaceSelected: (Workplace) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("سلام، به آلفا خوش آمدی", color = SoftWhite, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("مدیریت هوشمند دو محل کار، در یک نگاه", color = Silver, style = MaterialTheme.typography.bodyMedium)
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = PanelAlt),
-            border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.45f))
-        ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("امروز • تقویم شمسی", color = ElectricBlue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Text(today, color = SoftWhite, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("ساعت ۲۴ ساعته  |  برنامه‌ریزی متمرکز", color = Silver, style = MaterialTheme.typography.bodySmall)
+@Composable private fun HomePage(onOpen:(Workplace)->Unit, onAssistant:()->Unit) {
+    val today=JalaliDate.today()
+    Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Text("سلام، خوش آمدی", color=White, fontSize=23.sp, fontWeight=FontWeight.Bold)
+        Text("همه برنامه‌های کاری تو، در یک نگاه", color=Muted, fontSize=13.sp)
+        CardBox(border=Blue.copy(.5f)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text("امروز • تقویم شمسی", color=Blue, fontSize=12.sp, fontWeight=FontWeight.Bold)
+                    Text(today.formatted(), color=White, fontSize=26.sp, fontWeight=FontWeight.Bold)
+                    Text("زمان‌بندی ۲۴ ساعته  |  مدیریت یکپارچه", color=Muted, fontSize=11.sp)
+                }
+                Surface(shape=CircleShape, color=Blue.copy(.12f)) { Text("◷", Modifier.padding(15.dp), color=Blue, fontSize=29.sp) }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("محل‌های کار", color = SoftWhite, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            Text("۲ محل فعال", color = Gold, style = MaterialTheme.typography.labelMedium)
-        }
-        DefaultWorkplaces.all.forEachIndexed { index, workplace ->
-            val accent = if (index == 0) ElectricBlue else Gold
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Panel),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.55f))
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.14f)) {
-                            Text(if (index == 0) "۱۱۵" else "کلینیک", modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = accent, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text(if (index == 0) "اورژانس" else "درمانگاه", color = Silver, style = MaterialTheme.typography.labelMedium)
-                    }
-                    Text(workplace.name, color = SoftWhite, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Button(
-                        onClick = { onWorkplaceSelected(workplace) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Navy)
-                    ) {
-                        Text("ورود به بخش  ←", fontWeight = FontWeight.Bold)
-                    }
+        CardBox(border=Gold.copy(.35f)) {
+            Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Surface(shape=CircleShape, color=Panel2, border=BorderStroke(1.dp, Gold.copy(.5f))) { Text("α", Modifier.padding(12.dp), color=Gold, fontSize=27.sp, fontWeight=FontWeight.Bold) }
+                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    Text("دستیار ALPHA", color=White, fontWeight=FontWeight.Bold, fontSize=16.sp)
+                    Text("برای برنامه‌ریزی و گفتگو آماده‌ام", color=Muted, fontSize=11.sp)
                 }
+                Button(onClick=onAssistant, colors=ButtonDefaults.buttonColors(containerColor=Blue), contentPadding=PaddingValues(horizontal=14.dp, vertical=7.dp)) { Text("گفتگو", color=Navy, fontSize=11.sp) }
             }
         }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Panel)
-        ) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("α", color = Gold, style = MaterialTheme.typography.headlineLarge)
-                Column {
-                    Text("دستیار ALPHA", color = SoftWhite, fontWeight = FontWeight.Bold)
-                    Text("طراحی شخصیت و قابلیت صوتی در مرحله تکمیل رابط کاربری است.", color = Silver, style = MaterialTheme.typography.bodySmall)
-                }
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Text("محل‌های خدمت", color=White, fontSize=18.sp, fontWeight=FontWeight.Bold)
+            Spacer(Modifier.weight(1f)); Text("۲ محل کاری", color=Gold, fontSize=11.sp)
+        }
+        DefaultWorkplaces.all.forEach { wp ->
+            WorkplaceTile(wp) { onOpen(wp) }
+        }
+        CardBox {
+            Text("نمای کلی", color=Blue, fontWeight=FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
+                MiniMetric("۲", "محل کار", Blue)
+                MiniMetric("۱۵", "دقیقه مسیر", Gold)
+                MiniMetric("شمسی", "تقویم", Teal)
             }
         }
     }
 }
 
-@Composable
-private fun WorkplaceScreen(workplace: Workplace, onBack: () -> Unit) {
-    val emergency = workplace.category == WorkplaceCategory.EMERGENCY_115
-    val accent = if (emergency) Color(0xFFFF5B61) else Color(0xFF42C6B5)
-    val deep = if (emergency) Color(0xFF241923) else Color(0xFF102B31)
-    val panel = if (emergency) Color(0xFF35232B) else Color(0xFF173B40)
-    val softAccent = if (emergency) Color(0xFFFFB0A8) else Color(0xFFA8EEE1)
-    val templates = ShiftTemplates.forWorkplace(workplace.category)
+@Composable private fun WorkplacesPage(onOpen:(Workplace)->Unit) {
+    Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
+        PageTitle("محل‌های کار", "مدیریت جداگانه اورژانس و درمانگاه")
+        DefaultWorkplaces.all.forEach { WorkplaceTile(it) { onOpen(it) } }
+        CardBox { Text("هماهنگی بین دو محل", color=Gold, fontWeight=FontWeight.Bold); Text("زمان پیش‌فرض جابه‌جایی بین محل‌های خدمت: ۱۵ دقیقه", color=Muted, fontSize=12.sp) }
+    }
+}
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        OutlinedButton(onClick = onBack, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, accent)) {
-            Text("→ بازگشت به صفحه اصلی", color = accent)
+@Composable private fun WorkplaceTile(wp:Workplace, onClick:()->Unit) {
+    val emergency=wp.category==WorkplaceCategory.EMERGENCY_115
+    val accent=if(emergency) Red else Teal
+    Card(onClick=onClick, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(22.dp), colors=CardDefaults.cardColors(containerColor=Panel), border=BorderStroke(1.dp,accent.copy(.55f))) {
+        Column(Modifier.padding(17.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Surface(shape=RoundedCornerShape(12.dp), color=accent.copy(.14f)) { Text(if(emergency) "۱۱۵" else "✚", Modifier.padding(horizontal=13.dp, vertical=9.dp), color=accent, fontWeight=FontWeight.Bold) }
+                Spacer(Modifier.weight(1f)); Text(if(emergency) "اورژانس پیش‌بیمارستانی" else "محیط درمانگاهی", color=accent, fontSize=11.sp)
+            }
+            Text(wp.name, color=White, fontSize=19.sp, fontWeight=FontWeight.Bold)
+            Text(if(emergency) "پایگاه عملیاتی  •  آمبولانس  •  مراقبت فوری" else "کلینیک  •  معاینه  •  مراقبت و پیگیری", color=Muted, fontSize=11.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.End) { Text("ورود به محیط  ←", color=accent, fontWeight=FontWeight.Bold, fontSize=12.sp) }
         }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = deep),
-            border = BorderStroke(1.dp, accent.copy(alpha = 0.7f))
-        ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(if (emergency) "●  اورژانس پیش‌بیمارستانی" else "✚  محیط درمانگاهی", color = accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Text(workplace.name, color = SoftWhite, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    if (emergency) "پایگاه عملیاتی • آمبولانس • مراقبت فوری" else "کلینیک • اتاق معاینه • مراقبت و پیگیری بیمار",
-                    color = softAccent,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(if (emergency) "۱۱۵" else "درمانگاه", if (emergency) "ECG" else "کلینیک", "شیفت‌ها").forEach { chip ->
-                        Surface(shape = RoundedCornerShape(50), color = accent.copy(alpha = 0.14f)) {
-                            Text(chip, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        }
+    }
+}
+
+@Composable private fun WorkplacePage(wp:Workplace, onBack:()->Unit) {
+    val emergency=wp.category==WorkplaceCategory.EMERGENCY_115
+    val accent=if(emergency) Red else Teal
+    val templates=ShiftTemplates.forWorkplace(wp.category)
+    Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
+        OutlinedButton(onClick=onBack, border=BorderStroke(1.dp,accent)) { Text("بازگشت به داشبورد", color=accent) }
+        CardBox(border=accent.copy(.65f), background=if(emergency) Color(0xFF241A25) else Color(0xFF102D32)) {
+            Text(if(emergency) "●  اورژانس پیش‌بیمارستانی" else "✚  درمانگاه و مراقبت", color=accent, fontWeight=FontWeight.Bold, fontSize=12.sp)
+            Text(wp.name, color=White, fontSize=24.sp, fontWeight=FontWeight.Bold)
+            Text(if(emergency) "محیط عملیاتی، آمبولانس و مراقبت فوری" else "فضای کلینیکی، اتاق معاینه و پیگیری بیمار", color=Muted, fontSize=12.sp)
+        }
+        PageTitle("الگوهای شیفت", if(emergency) "الگوهای اختصاصی اورژانس ۱۱۵" else "الگوهای اختصاصی درمانگاه")
+        templates.forEach { t ->
+            CardBox(border=accent.copy(.25f)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Surface(shape=RoundedCornerShape(11.dp), color=accent.copy(.14f)) { Text(t.code.name, Modifier.padding(horizontal=14.dp, vertical=9.dp), color=accent, fontSize=17.sp, fontWeight=FontWeight.Bold) }
+                    Spacer(Modifier.weight(1f))
+                    Column(horizontalAlignment=Alignment.End) {
+                        Text(if(t.countsAsWork) "${t.start} تا ${t.end}" else "مرخصی / غیرکاری", color=White, fontSize=12.sp)
+                        if(t.breakMinutes>0) Text("کسر استراحت: ${t.breakMinutes} دقیقه", color=Muted, fontSize=10.sp)
                     }
                 }
             }
         }
-        Text("الگوهای شیفت", color = SoftWhite, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(if (emergency) "الگوهای ویژه عملیات اورژانس ۱۱۵" else "الگوهای ویژه شیفت درمانگاه", color = Silver, style = MaterialTheme.typography.bodyMedium)
-        if (templates.isEmpty()) {
-            Text("برای این محل کار هنوز الگویی تعریف نشده است.", color = Silver)
-        } else {
-            templates.forEach { template ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = panel),
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.28f))
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.15f)) {
-                            Text(template.code.name, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp), color = accent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(if (template.countsAsWork) "${template.start} تا ${template.end}" else "مرخصی / غیرکاری", color = SoftWhite)
-                            if (template.breakMinutes > 0) Text("کسر استراحت: ${template.breakMinutes} دقیقه", color = Silver, style = MaterialTheme.typography.bodySmall)
+        CardBox {
+            Text("مدیریت شیفت‌ها", color=accent, fontWeight=FontWeight.Bold)
+            Text("محیط و الگوها آماده نمایش هستند. ثبت، ویرایش و ذخیره شیفت در مرحله توسعه موتور کاری فعال خواهد شد.", color=Muted, fontSize=11.sp)
+        }
+    }
+}
+
+@Composable private fun AssistantPage(avatar:String, setAvatar:(String)->Unit, voice:String, setVoice:(String)->Unit, continuous:Boolean, setContinuous:(Boolean)->Unit) {
+    Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        PageTitle("دستیار ALPHA", "همراه هوشمند مدیریت برنامه‌های کاری")
+        CardBox(border=Blue.copy(.55f)) {
+            Box(Modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
+                Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Surface(shape=CircleShape, color=Panel2, border=BorderStroke(2.dp,Blue.copy(.7f))) {
+                        Text(if(avatar=="مرد") "🤖" else "👩‍🚀", Modifier.padding(27.dp), fontSize=53.sp)
+                    }
+                    Text("من ALPHA هستم", color=White, fontSize=21.sp, fontWeight=FontWeight.Bold)
+                    Text("دستیار مدیریت شیفت و برنامه روزانه", color=Muted, fontSize=11.sp)
+                    Button(onClick={}, enabled=false, colors=ButtonDefaults.buttonColors(disabledContainerColor=Blue.copy(.25f))) { Text("🎙  مکالمه صوتی • در حال آماده‌سازی", color=White, fontSize=11.sp) }
+                }
+            }
+        }
+        ChoiceCard("ظاهر دستیار", avatar, listOf("مرد","زن"), setAvatar)
+        ChoiceCard("صدای دستیار", voice, listOf("مرد","زن"), setVoice)
+        CardBox {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Text("حالت مکالمه پیوسته", color=White, fontWeight=FontWeight.Bold); Text("پس از فعال‌سازی، نیازمند مجوز و کنترل کاربر است", color=Muted, fontSize=10.sp) }
+                Switch(checked=continuous, onCheckedChange=setContinuous)
+            }
+        }
+        CardBox { Text("قابلیت‌های دستیار", color=Gold, fontWeight=FontWeight.Bold); Text("ورودی متن و صدا، خواندن برنامه، هشدار تداخل و پیشنهادهای هوشمند در مراحل بعدی به موتور واقعی متصل می‌شوند.", color=Muted, fontSize=11.sp) }
+    }
+}
+
+@Composable private fun ChoiceCard(title:String, selected:String, options:List<String>, onSelect:(String)->Unit) {
+    CardBox {
+        Text(title, color=White, fontWeight=FontWeight.Bold)
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            options.forEach { option ->
+                FilterChip(selected==option, onClick={onSelect(option)}, label={Text(option)}, colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Blue.copy(.22f), selectedLabelColor=White))
+            }
+        }
+    }
+}
+
+@Composable private fun CalendarPage() {
+    val today=JalaliDate.today()
+    var year by remember { mutableIntStateOf(today.year) }
+    var month by remember { mutableIntStateOf(today.month) }
+    val names=listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+    val count=JalaliDate.daysInMonth(year,month)
+    Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
+        PageTitle("تقویم کاری", "تقویم شمسی • نمایش ۲۴ ساعته")
+        CardBox {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("‹", Modifier.clickable { if(month==1){month=12;year--}else month-- }.padding(10.dp), color=Blue, fontSize=25.sp)
+                Spacer(Modifier.weight(1f))
+                Text("${names[month-1]} $year", color=White, fontSize=18.sp, fontWeight=FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("›", Modifier.clickable { if(month==12){month=1;year++}else month++ }.padding(10.dp), color=Blue, fontSize=25.sp)
+            }
+            val weekdays=listOf("ش","ی","د","س","چ","پ","ج")
+            Row(Modifier.fillMaxWidth()) { weekdays.forEach { Text(it, Modifier.weight(1f), color=Gold, textAlign=TextAlign.Center, fontSize=12.sp, fontWeight=FontWeight.Bold) } }
+            for(row in 0 until 5) {
+                Row(Modifier.fillMaxWidth()) {
+                    for(col in 0..6) {
+                        val day=row*7+col+1
+                        Box(Modifier.weight(1f).padding(2.dp).aspectRatio(1f), contentAlignment=Alignment.Center) {
+                            if(day<=count) Surface(shape=CircleShape, color=if(year==today.year && month==today.month && day==today.day) Blue else Panel2.copy(alpha=.55f)) {
+                                Box(Modifier.fillMaxSize(), contentAlignment=Alignment.Center) { Text(day.toString(), color=if(year==today.year && month==today.month && day==today.day) Navy else White, fontSize=12.sp, fontWeight=FontWeight.SemiBold) }
+                            }
                         }
                     }
                 }
             }
+            Text("رنگ‌بندی شیفت‌های دو محل کار پس از فعال‌شدن ثبت برنامه نمایش داده می‌شود.", color=Muted, fontSize=10.sp)
         }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = panel)
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(if (emergency) "نمای عملیاتی اورژانس" else "نمای درمانگاهی", color = accent, fontWeight = FontWeight.Bold)
-                Text("این محیط اکنون هویت رنگی اختصاصی دارد. ثبت و ذخیره شیفت‌ها در گام توسعه بعدی فعال می‌شود.", color = Silver, style = MaterialTheme.typography.bodySmall)
+        CardBox { Text("نمای برنامه", color=Blue, fontWeight=FontWeight.Bold); Text("تقویم پایه شمسی آماده است؛ رویدادها و شیفت‌ها در مرحله اتصال به داده‌های واقعی قرار می‌گیرند.", color=Muted, fontSize=11.sp) }
+    }
+}
+
+@Composable private fun SettingsPage(avatar:String, setAvatar:(String)->Unit, voice:String, setVoice:(String)->Unit) {
+    Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
+        PageTitle("تنظیمات", "شخصی‌سازی تجربه ALPHA Shift")
+        ChoiceCard("آواتار ALPHA", avatar, listOf("مرد","زن"), setAvatar)
+        ChoiceCard("صدای ALPHA", voice, listOf("مرد","زن"), setVoice)
+        listOf("زبان برنامه  •  فارسی","تقویم پیش‌فرض  •  هجری شمسی","قالب ساعت  •  ۲۴ ساعته","فاصله پیش‌فرض بین محل‌ها  •  ۱۵ دقیقه","پشتیبان‌گیری و امنیت داده‌ها").forEach {
+            CardBox { Text(it, color=White, fontSize=13.sp) }
+        }
+        CardBox { Text("درباره برنامه", color=Gold, fontWeight=FontWeight.Bold); Text("ALPHA Shift  •  نسخه آزمایشی طراحی رابط کاربری", color=Muted, fontSize=11.sp) }
+    }
+}
+
+@Composable private fun BottomBar(selected:Int, onSelect:(Int)->Unit) {
+    Surface(color=Color(0xFF0A1B2C), shadowElevation=12.dp) {
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=5.dp, vertical=8.dp), horizontalArrangement=Arrangement.SpaceAround, verticalAlignment=Alignment.CenterVertically) {
+            val items=listOf("خانه" to "⌂","محل‌ها" to "✚","ALPHA" to "α","تقویم" to "▦","تنظیمات" to "⚙")
+            items.forEachIndexed { index,item ->
+                val active=selected==index
+                Column(Modifier.weight(1f).clickable { onSelect(index) }.padding(vertical=3.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                    Text(item.second, color=if(active) Blue else Muted, fontSize=if(index==2) 25.sp else 20.sp, fontWeight=FontWeight.Bold)
+                    Text(item.first, color=if(active) Blue else Muted, fontSize=9.sp, fontWeight=if(active) FontWeight.Bold else FontWeight.Normal)
+                }
             }
         }
+    }
+}
+
+@Composable private fun PageTitle(title:String, subtitle:String) {
+    Column(verticalArrangement=Arrangement.spacedBy(4.dp)) { Text(title, color=White, fontSize=22.sp, fontWeight=FontWeight.Bold); Text(subtitle, color=Muted, fontSize=12.sp) }
+}
+
+@Composable private fun MiniMetric(value:String, label:String, color:Color) {
+    Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(3.dp)) { Text(value, color=color, fontSize=18.sp, fontWeight=FontWeight.Bold); Text(label, color=Muted, fontSize=10.sp) }
+}
+
+@Composable private fun CardBox(border:Color=Color.Transparent, background:Color=Panel, content:@Composable ColumnScope.()->Unit) {
+    Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(20.dp), colors=CardDefaults.cardColors(containerColor=background), border=BorderStroke(1.dp,border)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement=Arrangement.spacedBy(10.dp), content=content)
     }
 }
