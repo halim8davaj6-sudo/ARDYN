@@ -1,7 +1,9 @@
 package com.ardyn.alphashift
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -61,7 +63,7 @@ private val Red = Color(0xFFFF788A)
 private val Violet = Color(0xFF6255A8)
 private val scheme = darkColorScheme(primary=Blue, onPrimary=Navy, secondary=Teal, background=Navy, onBackground=White, surface=Panel, onSurface=White, surfaceVariant=Panel2, onSurfaceVariant=Muted)
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { AlphaShiftApp() } }
 }
 
@@ -602,11 +604,19 @@ private fun AlphaShiftApp() {
     var second by remember { mutableStateOf("") }
     var showSetup by remember { mutableStateOf(false) }
     var timeout by remember { mutableIntStateOf(prefs.getInt("timeout_seconds", 60)) }
+    var biometricEnabled by remember { mutableStateOf(prefs.getBoolean("biometric_enabled", false)) }
     CardBox(border=Teal.copy(.45f)) {
         Text("امنیت و قفل برنامه", color=Teal, fontWeight=FontWeight.Bold)
         Text(if(pinSet) "رمز ورود برنامه فعال است." else "برای فعال‌کردن قفل، یک رمز چهاررقمی تعیین کن.", color=Muted, fontSize=11.sp)
         Button(onClick={ showSetup=true; first=""; second="" }, modifier=Modifier.fillMaxWidth(), colors=ButtonDefaults.buttonColors(containerColor=Blue)) {
             Text(if(pinSet) "تغییر رمز چهاررقمی" else "تنظیم رمز چهاررقمی", color=Navy)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("ورود با اثر انگشت یا چهره", color=White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
+                Text("در صورت پشتیبانی گوشی و ثبت بیومتریک در تنظیمات Android", color=Muted, fontSize=10.sp)
+            }
+            Switch(checked=biometricEnabled, enabled=pinSet, onCheckedChange={ biometricEnabled=it; prefs.edit().putBoolean("biometric_enabled",it).apply() })
         }
         Text("قفل خودکار پس از خروج از برنامه", color=White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
         val options=listOf(0 to "بلافاصله", 30 to "۳۰ ثانیه", 60 to "۱ دقیقه", 120 to "۲ دقیقه", 300 to "۵ دقیقه", 600 to "۱۰ دقیقه", 900 to "۱۵ دقیقه", 1800 to "۳۰ دقیقه", 3600 to "۱ ساعت", -1 to "غیرفعال")
@@ -645,6 +655,16 @@ private fun AlphaShiftApp() {
         Text("برای ادامه، رمز چهاررقمی را وارد کن.", color=Muted, fontSize=12.sp)
         Spacer(Modifier.height(18.dp))
         androidx.compose.material3.OutlinedTextField(value=pin,onValueChange={if(it.length<=4 && it.all(Char::isDigit)){pin=it;error=false}},label={Text("رمز چهاررقمی")},singleLine=true,visualTransformation=PasswordVisualTransformation(),keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
+        val activity=context as? FragmentActivity
+        if(SecurityStore.isBiometricEnabled(context) && activity!=null) {
+            OutlinedButton(onClick={
+                val prompt=BiometricPrompt(activity,ContextCompat.getMainExecutor(context),object:BiometricPrompt.AuthenticationCallback(){
+                    override fun onAuthenticationSucceeded(result:BiometricPrompt.AuthenticationResult){ SecurityStore.clearBackground(context); onUnlock() }
+                })
+                val info=BiometricPrompt.PromptInfo.Builder().setTitle("باز کردن قفل ALPHA Shift").setSubtitle("اثر انگشت، چهره یا روش امن دستگاه").setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL).build()
+                prompt.authenticate(info)
+            }, modifier=Modifier.fillMaxWidth()) { Text("ورود با اثر انگشت / چهره") }
+        }
         if(error) Text("رمز واردشده صحیح نیست.",color=Red,fontSize=11.sp)
         Button(onClick={ if(SecurityStore.verifyPin(context,pin)) { SecurityStore.clearBackground(context); onUnlock() } else { error=true; pin="" } }, enabled=pin.length==4, modifier=Modifier.fillMaxWidth().padding(top=14.dp), colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("باز کردن قفل",color=Navy) }
     }
