@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.LayoutDirection
 import com.ardyn.alphashift.calendar.JalaliDate
 import com.ardyn.alphashift.domain.DefaultWorkplaces
+import com.ardyn.alphashift.domain.WorkplaceRepository
 import com.ardyn.alphashift.domain.Workplace
 import com.ardyn.alphashift.domain.WorkplaceCategory
 import com.ardyn.alphashift.domain.ShiftCode
@@ -112,6 +113,8 @@ private fun AlphaShiftApp() {
         }
         return
     }
+    val workplaceRepository = remember(context) { WorkplaceRepository(context) }
+    var workplaces by remember { mutableStateOf(workplaceRepository.getAll()) }
     var tab by remember { mutableIntStateOf(0) }
     var workplace by remember { mutableStateOf<Workplace?>(null) }
     var avatar by remember { mutableStateOf("مرد") }
@@ -123,13 +126,13 @@ private fun AlphaShiftApp() {
                 Column(Modifier.fillMaxSize()) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=12.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
                         Header()
-                        if (workplace != null) WorkplacePage(workplace!!) { workplace=null; tab=0 }
+                        if (workplace != null) WorkplacePage(workplace!!, workplaces) { workplace=null; tab=0 }
                         else when(tab) {
-                            0 -> HomePage(onOpen={ workplace=it; tab=1 }, onAssistant={tab=2})
-                            1 -> WorkplacesPage(onOpen={workplace=it})
+                            0 -> HomePage(workplaces.filter { it.isEnabled }, onOpen={ workplace=it; tab=1 }, onAssistant={tab=2})
+                            1 -> WorkplacesPage(workplaces, onOpen={workplace=it})
                             2 -> AssistantPage(avatar, {avatar=it}, voice, {voice=it}, continuous, {continuous=it})
                             3 -> CalendarPage()
-                            else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it})
+                            else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
                         Text("ALPHA SHIFT  •  دستیار هوشمند مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
@@ -202,7 +205,7 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun HomePage(onOpen:(Workplace)->Unit, onAssistant:()->Unit) {
+@Composable private fun HomePage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit) {
     val today=JalaliDate.today()
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
         Text("سلام، خوش آمدی", color=White, fontSize=23.sp, fontWeight=FontWeight.Bold)
@@ -229,15 +232,16 @@ private fun AlphaShiftApp() {
         }
         Row(verticalAlignment=Alignment.CenterVertically) {
             Text("محل‌های خدمت", color=White, fontSize=18.sp, fontWeight=FontWeight.Bold)
-            Spacer(Modifier.weight(1f)); Text("۲ محل کاری", color=Gold, fontSize=11.sp)
+            Spacer(Modifier.weight(1f)); Text("${workplaces.size} محل کاری فعال", color=Gold, fontSize=11.sp)
         }
-        DefaultWorkplaces.all.forEach { wp ->
+        if(workplaces.isEmpty()) Text("هنوز محل کاری فعال نشده است؛ از تنظیمات یک محل اضافه یا فعال کن.", color=Muted, fontSize=12.sp)
+        workplaces.forEach { wp ->
             WorkplaceTile(wp) { onOpen(wp) }
         }
         CardBox {
             Text("نمای کلی", color=Blue, fontWeight=FontWeight.Bold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
-                MiniMetric("۲", "محل کار", Blue)
+                MiniMetric(workplaces.size.toString(), "محل کار", Blue)
                 MiniMetric("۱۵", "دقیقه مسیر", Gold)
                 MiniMetric("شمسی", "تقویم", Teal)
             }
@@ -245,11 +249,12 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun WorkplacesPage(onOpen:(Workplace)->Unit) {
+@Composable private fun WorkplacesPage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit) {
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
-        PageTitle("محل‌های کار", "مدیریت جداگانه اورژانس و درمانگاه")
-        DefaultWorkplaces.all.forEach { WorkplaceTile(it) { onOpen(it) } }
-        CardBox { Text("هماهنگی بین دو محل", color=Gold, fontWeight=FontWeight.Bold); Text("زمان پیش‌فرض جابه‌جایی بین محل‌های خدمت: ۱۵ دقیقه", color=Muted, fontSize=12.sp) }
+        PageTitle("محل‌های کار", "یک شغل، دو شغل یا هر تعداد محل کاری که نیاز داری")
+        if(workplaces.isEmpty()) Text("هیچ محل کاری فعال نیست. از تنظیمات، محل کار اضافه یا فعال کن.", color=Muted, fontSize=12.sp)
+        workplaces.filter { it.isEnabled }.forEach { WorkplaceTile(it) { onOpen(it) } }
+        CardBox { Text("هماهنگی و رفت‌وآمد", color=Gold, fontWeight=FontWeight.Bold); Text("زمان انتقال برای هر محل کار جداگانه قابل تنظیم است.", color=Muted, fontSize=12.sp) }
     }
 }
 
@@ -269,7 +274,7 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun WorkplacePage(wp:Workplace, onBack:()->Unit) {
+@Composable private fun WorkplacePage(wp:Workplace, workplaces:List<Workplace>, onBack:()->Unit) {
     val emergency=wp.category==WorkplaceCategory.EMERGENCY_115
     val accent=if(emergency) Red else Teal
     val templates=ShiftTemplates.forWorkplace(wp.category)
@@ -277,12 +282,15 @@ private fun AlphaShiftApp() {
     val repository=remember(wp.id) { ShiftRepository(context) }
     var selectedDate by remember(wp.id) { mutableStateOf(JalaliDate.today().formatted()) }
     var selectedCode by remember(wp.id) { mutableStateOf(templates.firstOrNull()?.code ?: ShiftCode.OFF) }
+    var customStart by remember(wp.id) { mutableStateOf("08:00") }
+    var customEnd by remember(wp.id) { mutableStateOf("16:00") }
+    var customBreak by remember(wp.id) { mutableStateOf("0") }
     var editingId by remember(wp.id) { mutableStateOf<String?>(null) }
     var entries by remember(wp.id) { mutableStateOf(repository.getForWorkplace(wp.id)) }
     var message by remember(wp.id) { mutableStateOf("") }
     var conflictRefresh by remember(wp.id) { mutableIntStateOf(0) }
     var detailEntry by remember(wp.id) { mutableStateOf<com.ardyn.alphashift.domain.ShiftEntry?>(null) }
-    val conflicts = remember(conflictRefresh) { ShiftConflictDetector.detect(repository.getAll(), DefaultWorkplaces.all) }
+    val conflicts = remember(conflictRefresh, workplaces) { ShiftConflictDetector.detect(repository.getAll(), workplaces) }
 
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
         OutlinedButton(onClick=onBack, border=BorderStroke(1.dp,accent)) { Text("بازگشت به داشبورد", color=accent) }
@@ -302,6 +310,12 @@ private fun AlphaShiftApp() {
                 singleLine=true,
                 modifier=Modifier.fillMaxWidth()
             )
+            if(wp.category==WorkplaceCategory.CUSTOM) {
+                Text("زمان شیفت را برای این محل کار وارد کن؛ الگوی زمانی پیش‌فرضی اعمال نمی‌شود.", color=Muted, fontSize=11.sp)
+                OutlinedTextField(value=customStart, onValueChange={customStart=it}, label={Text("شروع (HH:mm)")}, singleLine=true, modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(value=customEnd, onValueChange={customEnd=it}, label={Text("پایان (HH:mm)")}, singleLine=true, modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(value=customBreak, onValueChange={if(it.all(Char::isDigit)) customBreak=it}, label={Text("استراحت به دقیقه")}, singleLine=true, modifier=Modifier.fillMaxWidth())
+            } else {
             Text("انتخاب کد شیفت", color=Muted, fontSize=12.sp)
             templates.chunked(3).forEach { rowTemplates ->
                 Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -322,10 +336,21 @@ private fun AlphaShiftApp() {
                 )
                 if(chosen.breakMinutes>0) Text("کسر استراحت: ${chosen.breakMinutes} دقیقه", color=Muted, fontSize=11.sp)
             }
+            }
             Button(
                 onClick={
                     try {
-                        val entry=ShiftEntryFactory.fromTemplate(
+                        val entry=if(wp.category==WorkplaceCategory.CUSTOM) {
+                            com.ardyn.alphashift.domain.ShiftEntry(
+                                id=editingId ?: UUID.randomUUID().toString(),
+                                workplaceId=wp.id,
+                                jalaliDate=selectedDate.trim(),
+                                code=ShiftCode.D,
+                                start=customStart.trim(),
+                                end=customEnd.trim(),
+                                breakMinutes=customBreak.toIntOrNull() ?: 0
+                            ).also { ShiftCalculator.duration(it) }
+                        } else ShiftEntryFactory.fromTemplate(
                             id=editingId ?: UUID.randomUUID().toString(),
                             workplace=wp,
                             jalaliDate=selectedDate.trim(),
@@ -392,8 +417,8 @@ private fun AlphaShiftApp() {
                 Text("در شیفت‌های ذخیره‌شده، تداخل یا کمبود زمان انتقال شناسایی نشد.", color=Muted, fontSize=11.sp)
             } else {
                 workplaceConflicts.forEach { conflict ->
-                    val firstWorkplace = DefaultWorkplaces.all.firstOrNull { it.id == conflict.earlierShift.workplaceId }?.name ?: "محل کار"
-                    val secondWorkplace = DefaultWorkplaces.all.firstOrNull { it.id == conflict.laterShift.workplaceId }?.name ?: "محل کار"
+                    val firstWorkplace = workplaces.firstOrNull { it.id == conflict.earlierShift.workplaceId }?.name ?: "محل کار"
+                    val secondWorkplace = workplaces.firstOrNull { it.id == conflict.laterShift.workplaceId }?.name ?: "محل کار"
                     val detail = if(conflict.type == ShiftConflictType.OVERLAP) {
                         "هم‌پوشانی " + conflict.minutes + " دقیقه‌ای بین " + firstWorkplace + " و " + secondWorkplace
                     } else {
@@ -589,11 +614,12 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun SettingsPage(avatar:String, setAvatar:(String)->Unit, voice:String, setVoice:(String)->Unit) {
+@Composable private fun SettingsPage(avatar:String, setAvatar:(String)->Unit, voice:String, setVoice:(String)->Unit, workplaces:List<Workplace>, onWorkplacesChanged:()->Unit) {
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
         PageTitle("تنظیمات", "شخصی‌سازی تجربه ALPHA Shift")
         ChoiceCard("آواتار ALPHA", avatar, listOf("مرد","زن"), setAvatar)
         ChoiceCard("صدای ALPHA", voice, listOf("مرد","زن"), setVoice)
+        WorkplaceManagementCard(workplaces, onWorkplacesChanged)
         SecuritySettingsCard()
         listOf("زبان برنامه  •  فارسی","تقویم پیش‌فرض  •  هجری شمسی","قالب ساعت  •  ۲۴ ساعته","فاصله پیش‌فرض بین محل‌ها  •  ۱۵ دقیقه").forEach {
             CardBox { Text(it, color=White, fontSize=13.sp) }
