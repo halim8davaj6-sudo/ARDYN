@@ -38,6 +38,7 @@ object BackupManager {
     private const val MAX_BACKUP_BYTES = 20 * 1024 * 1024
     private val includedPreferences = listOf(
         "alpha_shift_local_data",
+        "alpha_shift_workplaces",
         "alpha_shift_onboarding",
         "alpha_security"
     )
