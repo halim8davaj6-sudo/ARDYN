@@ -40,6 +40,8 @@ import com.ardyn.alphashift.domain.ShiftCode
 import com.ardyn.alphashift.shift.ShiftTemplates
 import com.ardyn.alphashift.shift.ShiftEntryFactory
 import com.ardyn.alphashift.shift.ShiftRepository
+import com.ardyn.alphashift.shift.ShiftConflictDetector
+import com.ardyn.alphashift.shift.ShiftConflictType
 import java.util.UUID
 
 private val Navy = Color(0xFF081B30)
@@ -176,6 +178,8 @@ private fun AlphaShiftApp() {
     var editingId by remember(wp.id) { mutableStateOf<String?>(null) }
     var entries by remember(wp.id) { mutableStateOf(repository.getForWorkplace(wp.id)) }
     var message by remember(wp.id) { mutableStateOf("") }
+    var conflictRefresh by remember(wp.id) { mutableIntStateOf(0) }
+    val conflicts = remember(conflictRefresh) { ShiftConflictDetector.detect(repository.getAll(), DefaultWorkplaces.all) }
 
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
         OutlinedButton(onClick=onBack, border=BorderStroke(1.dp,accent)) { Text("بازگشت به داشبورد", color=accent) }
@@ -226,6 +230,7 @@ private fun AlphaShiftApp() {
                         )
                         repository.upsert(entry)
                         entries=repository.getForWorkplace(wp.id)
+                        conflictRefresh++
                         editingId=null
                         message="شیفت با موفقیت ذخیره شد."
                     } catch(error:IllegalArgumentException) {
@@ -268,9 +273,29 @@ private fun AlphaShiftApp() {
                         TextButton(onClick={
                             repository.delete(entry.id)
                             entries=repository.getForWorkplace(wp.id)
+                            conflictRefresh++
                             if(editingId==entry.id) editingId=null
                         }) { Text("حذف", color=Red, fontSize=11.sp) }
                     }
+                }
+            }
+        }
+
+        val workplaceConflicts = conflicts.filter { it.earlierShift.workplaceId == wp.id || it.laterShift.workplaceId == wp.id }
+        CardBox(border=if(workplaceConflicts.isEmpty()) Teal.copy(.35f) else Gold.copy(.75f)) {
+            Text("بررسی تداخل و زمان رفت‌وآمد", color=if(workplaceConflicts.isEmpty()) Teal else Gold, fontWeight=FontWeight.Bold, fontSize=15.sp)
+            if(workplaceConflicts.isEmpty()) {
+                Text("در شیفت‌های ذخیره‌شده، تداخل یا کمبود زمان انتقال شناسایی نشد.", color=Muted, fontSize=11.sp)
+            } else {
+                workplaceConflicts.forEach { conflict ->
+                    val firstWorkplace = DefaultWorkplaces.all.firstOrNull { it.id == conflict.earlierShift.workplaceId }?.name ?: "محل کار"
+                    val secondWorkplace = DefaultWorkplaces.all.firstOrNull { it.id == conflict.laterShift.workplaceId }?.name ?: "محل کار"
+                    val detail = if(conflict.type == ShiftConflictType.OVERLAP) {
+                        "هم‌پوشانی " + conflict.minutes + " دقیقه‌ای بین " + firstWorkplace + " و " + secondWorkplace
+                    } else {
+                        "برای انتقال از " + firstWorkplace + " به " + secondWorkplace + "، " + conflict.minutes + " دقیقه زمان کم است."
+                    }
+                    Text("•  " + conflict.earlierShift.jalaliDate + ": " + detail, color=White, fontSize=11.sp)
                 }
             }
         }
