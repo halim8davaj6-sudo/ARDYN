@@ -605,6 +605,9 @@ private fun AlphaShiftApp() {
     var showSetup by remember { mutableStateOf(false) }
     var timeout by remember { mutableIntStateOf(prefs.getInt("timeout_seconds", 60)) }
     var biometricEnabled by remember { mutableStateOf(prefs.getBoolean("biometric_enabled", false)) }
+    var patternSet by remember { mutableStateOf(SecurityStore.hasPattern(context)) }
+    var showPatternSetup by remember { mutableStateOf(false) }
+    val setupPattern = remember { mutableStateListOf<Int>() }
     CardBox(border=Teal.copy(.45f)) {
         Text("امنیت و قفل برنامه", color=Teal, fontWeight=FontWeight.Bold)
         Text(if(pinSet) "رمز ورود برنامه فعال است." else "برای فعال‌کردن قفل، یک رمز چهاررقمی تعیین کن.", color=Muted, fontSize=11.sp)
@@ -618,6 +621,13 @@ private fun AlphaShiftApp() {
             }
             Switch(checked=biometricEnabled, enabled=pinSet, onCheckedChange={ biometricEnabled=it; prefs.edit().putBoolean("biometric_enabled",it).apply() })
         }
+        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("الگوی ترسیمی", color=White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
+                Text(if(patternSet) "الگوی ورود تنظیم شده است." else "برای ورود، یک الگوی حداقل چهار نقطه‌ای تعیین کن.", color=Muted, fontSize=10.sp)
+            }
+            OutlinedButton(onClick={setupPattern.clear(); showPatternSetup=true}, enabled=pinSet) { Text(if(patternSet) "تغییر" else "تنظیم") }
+        }
         Text("قفل خودکار پس از خروج از برنامه", color=White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
         val options=listOf(0 to "بلافاصله", 30 to "۳۰ ثانیه", 60 to "۱ دقیقه", 120 to "۲ دقیقه", 300 to "۵ دقیقه", 600 to "۱۰ دقیقه", 900 to "۱۵ دقیقه", 1800 to "۳۰ دقیقه", 3600 to "۱ ساعت", -1 to "غیرفعال")
         options.forEach { (seconds,label) ->
@@ -628,7 +638,7 @@ private fun AlphaShiftApp() {
         }
         if(!pinSet) Text("تا زمانی که رمز تنظیم نشود، قفل خودکار فعال نخواهد شد.", color=Gold, fontSize=10.sp)
     }
-    if(showSetup) AlertDialog(
+    if(showPatternSetup) AlertDialog(\n        onDismissRequest={showPatternSetup=false},\n        title={Text("تنظیم الگوی ترسیمی")},\n        text={ Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(8.dp)) {\n            Text("حداقل چهار نقطه را به ترتیب انتخاب کن.", color=Muted, fontSize=11.sp)\n            PatternGrid(setupPattern) { index -> if(!setupPattern.contains(index)) setupPattern.add(index) }\n            Text("تعداد نقاط: ${setupPattern.size}", color=Blue, fontSize=12.sp)\n            TextButton(onClick={setupPattern.clear()}) { Text("پاک‌کردن الگو") }\n        } },\n        confirmButton={ TextButton(onClick={SecurityStore.setPattern(context,setupPattern.toList());patternSet=true;showPatternSetup=false},enabled=setupPattern.size>=4) { Text("ذخیره الگو") } },\n        dismissButton={TextButton(onClick={showPatternSetup=false}){Text("انصراف")}}\n    )\n    if(showSetup) AlertDialog(
         onDismissRequest={showSetup=false},
         title={Text("تنظیم رمز چهاررقمی")},
         text={
@@ -654,7 +664,7 @@ private fun AlphaShiftApp() {
         Text("قفل امنیتی ALPHA Shift", color=White, fontSize=21.sp, fontWeight=FontWeight.Bold)
         Text("برای ادامه، رمز چهاررقمی را وارد کن.", color=Muted, fontSize=12.sp)
         Spacer(Modifier.height(18.dp))
-        androidx.compose.material3.OutlinedTextField(value=pin,onValueChange={if(it.length<=4 && it.all(Char::isDigit)){pin=it;error=false}},label={Text("رمز چهاررقمی")},singleLine=true,visualTransformation=PasswordVisualTransformation(),keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
+        if(usePattern && SecurityStore.hasPattern(context)) {\n            PatternGrid(enteredPattern) { index -> if(!enteredPattern.contains(index)) enteredPattern.add(index); error=false }\n            Text("الگوی انتخاب‌شده: ${enteredPattern.size} نقطه",color=Muted,fontSize=10.sp)\n            TextButton(onClick={enteredPattern.clear()}) { Text("پاک‌کردن الگو") }\n            Button(onClick={if(SecurityStore.verifyPattern(context,enteredPattern.toList())){SecurityStore.clearBackground(context);onUnlock()}else{error=true;enteredPattern.clear()}},enabled=enteredPattern.size>=4,modifier=Modifier.fillMaxWidth()) { Text("تأیید الگو") }\n            TextButton(onClick={usePattern=false;enteredPattern.clear();error=false}) { Text("استفاده از رمز عددی") }\n        } else {\n            androidx.compose.material3.OutlinedTextField(value=pin,onValueChange={if(it.length<=4 && it.all(Char::isDigit)){pin=it;error=false}},label={Text("رمز چهاررقمی")},singleLine=true,visualTransformation=PasswordVisualTransformation(),keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=KeyboardType.NumberPassword))\n            if(SecurityStore.hasPattern(context)) TextButton(onClick={usePattern=true;pin="";error=false}) { Text("ورود با الگوی ترسیمی") }\n        }
         val activity=context as? FragmentActivity
         if(SecurityStore.isBiometricEnabled(context) && activity!=null) {
             OutlinedButton(onClick={
@@ -665,8 +675,24 @@ private fun AlphaShiftApp() {
                 prompt.authenticate(info)
             }, modifier=Modifier.fillMaxWidth()) { Text("ورود با اثر انگشت / چهره") }
         }
-        if(error) Text("رمز واردشده صحیح نیست.",color=Red,fontSize=11.sp)
-        Button(onClick={ if(SecurityStore.verifyPin(context,pin)) { SecurityStore.clearBackground(context); onUnlock() } else { error=true; pin="" } }, enabled=pin.length==4, modifier=Modifier.fillMaxWidth().padding(top=14.dp), colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("باز کردن قفل",color=Navy) }
+        if(error) Text(if(usePattern) "الگوی واردشده صحیح نیست." else "رمز واردشده صحیح نیست.",color=Red,fontSize=11.sp)
+        if(!usePattern) Button(onClick={ if(SecurityStore.verifyPin(context,pin)) { SecurityStore.clearBackground(context); onUnlock() } else { error=true; pin="" } }, enabled=pin.length==4, modifier=Modifier.fillMaxWidth().padding(top=14.dp), colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("باز کردن قفل",color=Navy) }
+    }
+}
+
+@Composable private fun PatternGrid(selected:List<Int>,onSelect:(Int)->Unit) {
+    Column(verticalArrangement=Arrangement.spacedBy(10.dp), horizontalAlignment=Alignment.CenterHorizontally) {
+        for(row in 0..2) Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            for(col in 0..2) {
+                val index=row*3+col
+                Surface(
+                    modifier=Modifier.size(54.dp).clickable { onSelect(index) },
+                    shape=CircleShape,
+                    color=if(selected.contains(index)) Blue.copy(.35f) else Panel2,
+                    border=BorderStroke(1.dp,if(selected.contains(index)) Teal else Muted.copy(.35f))
+                ) { Box(contentAlignment=Alignment.Center) { Text(if(selected.contains(index)) (selected.indexOf(index)+1).toString() else "•",color=White,fontSize=20.sp,fontWeight=FontWeight.Bold) } }
+            }
+        }
     }
 }
 
