@@ -266,9 +266,15 @@ private fun AlphaShiftApp() {
         drawCircle(Color(0xFF35E0D0).copy(alpha=.22f), w*.63f, Offset(w*.48f,h*.48f))
         drawCircle(Color(0xFF72F8EC), w*.055f, Offset(w*.37f,h*.48f))
         drawCircle(Color(0xFF72F8EC), w*.055f, Offset(w*.63f,h*.48f))
-        // Small medical-inspired forehead mark; red is deliberately minimal.
-        drawRoundRect(Color(0xFF35C9E8), Offset(w*.46f,h*.19f), Size(w*.08f,h*.035f), CornerRadius(w*.02f))
-        drawRoundRect(Color(0xFF35C9E8), Offset(w*.485f,h*.165f), Size(w*.03f,h*.085f), CornerRadius(w*.015f))
+        // Tiny ambulance emblem on the forehead: white rescue van, blue windshield, red medical cross and wheels.
+        drawRoundRect(Color(0xFFEAF6FC), Offset(w*.365f,h*.155f), Size(w*.27f,h*.105f), CornerRadius(w*.025f))
+        drawRoundRect(Color(0xFF45C8FF), Offset(w*.535f,h*.17f), Size(w*.075f,h*.045f), CornerRadius(w*.012f))
+        drawRoundRect(Color(0xFFFF667A), Offset(w*.425f,h*.18f), Size(w*.075f,h*.018f), CornerRadius(w*.008f))
+        drawRoundRect(Color(0xFFFF667A), Offset(w*.453f,h*.151f), Size(w*.018f,h*.075f), CornerRadius(w*.008f))
+        drawCircle(Color(0xFF18344B), w*.022f, Offset(w*.425f,h*.265f))
+        drawCircle(Color(0xFF18344B), w*.022f, Offset(w*.575f,h*.265f))
+        drawCircle(Color(0xFF9CC7D9), w*.009f, Offset(w*.425f,h*.265f))
+        drawCircle(Color(0xFF9CC7D9), w*.009f, Offset(w*.575f,h*.265f))
         // Side modules and lower silver jaw.
         drawRoundRect(Color(0xFFB8CDD8), Offset(w*.035f,h*.36f), Size(w*.12f,h*.25f), CornerRadius(w*.05f))
         drawRoundRect(Color(0xFFB8CDD8), Offset(w*.845f,h*.36f), Size(w*.12f,h*.25f), CornerRadius(w*.05f))
