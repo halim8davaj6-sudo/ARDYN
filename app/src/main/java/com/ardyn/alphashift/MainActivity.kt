@@ -30,12 +30,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.LayoutDirection
 import com.ardyn.alphashift.calendar.JalaliDate
 import com.ardyn.alphashift.domain.DefaultWorkplaces
 import com.ardyn.alphashift.domain.Workplace
 import com.ardyn.alphashift.domain.WorkplaceCategory
+import com.ardyn.alphashift.domain.ShiftCode
 import com.ardyn.alphashift.shift.ShiftTemplates
+import com.ardyn.alphashift.shift.ShiftEntryFactory
+import com.ardyn.alphashift.shift.ShiftRepository
+import java.util.UUID
 
 private val Navy = Color(0xFF081B30)
 private val Panel = Color(0xFF12324D)
@@ -164,6 +169,14 @@ private fun AlphaShiftApp() {
     val emergency=wp.category==WorkplaceCategory.EMERGENCY_115
     val accent=if(emergency) Red else Teal
     val templates=ShiftTemplates.forWorkplace(wp.category)
+    val context=LocalContext.current
+    val repository=remember(wp.id) { ShiftRepository(context) }
+    var selectedDate by remember(wp.id) { mutableStateOf(JalaliDate.today().formatted()) }
+    var selectedCode by remember(wp.id) { mutableStateOf(templates.firstOrNull()?.code ?: ShiftCode.OFF) }
+    var editingId by remember(wp.id) { mutableStateOf<String?>(null) }
+    var entries by remember(wp.id) { mutableStateOf(repository.getForWorkplace(wp.id)) }
+    var message by remember(wp.id) { mutableStateOf("") }
+
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
         OutlinedButton(onClick=onBack, border=BorderStroke(1.dp,accent)) { Text("بازگشت به داشبورد", color=accent) }
         CardBox(border=accent.copy(.65f), background=if(emergency) Color(0xFF241A25) else Color(0xFF102D32)) {
@@ -171,6 +184,97 @@ private fun AlphaShiftApp() {
             Text(wp.name, color=White, fontSize=24.sp, fontWeight=FontWeight.Bold)
             Text(if(emergency) "محیط عملیاتی، آمبولانس و مراقبت فوری" else "فضای کلینیکی، اتاق معاینه و پیگیری بیمار", color=Muted, fontSize=12.sp)
         }
+
+        CardBox(border=accent.copy(.55f)) {
+            Text(if(editingId==null) "ثبت شیفت جدید" else "ویرایش شیفت", color=accent, fontWeight=FontWeight.Bold, fontSize=17.sp)
+            OutlinedTextField(
+                value=selectedDate,
+                onValueChange={ selectedDate=it; message="" },
+                label={ Text("تاریخ شمسی (مثلاً ۱۴۰۵/۰۹/۱۲)") },
+                placeholder={ Text("1405/09/12") },
+                singleLine=true,
+                modifier=Modifier.fillMaxWidth()
+            )
+            Text("انتخاب کد شیفت", color=Muted, fontSize=12.sp)
+            templates.chunked(3).forEach { rowTemplates ->
+                Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                    rowTemplates.forEach { template ->
+                        FilterChip(
+                            selected=selectedCode==template.code,
+                            onClick={ selectedCode=template.code; message="" },
+                            label={ Text(template.code.name) }
+                        )
+                    }
+                }
+            }
+            val chosen=templates.firstOrNull { it.code==selectedCode }
+            if(chosen!=null) {
+                Text(
+                    if(chosen.countsAsWork) "ساعت کاری: ${chosen.start} تا ${chosen.end}" else "ثبت روز غیرکاری / مرخصی",
+                    color=White, fontSize=12.sp
+                )
+                if(chosen.breakMinutes>0) Text("کسر استراحت: ${chosen.breakMinutes} دقیقه", color=Muted, fontSize=11.sp)
+            }
+            Button(
+                onClick={
+                    try {
+                        val entry=ShiftEntryFactory.fromTemplate(
+                            id=editingId ?: UUID.randomUUID().toString(),
+                            workplace=wp,
+                            jalaliDate=selectedDate.trim(),
+                            code=selectedCode
+                        )
+                        repository.upsert(entry)
+                        entries=repository.getForWorkplace(wp.id)
+                        editingId=null
+                        message="شیفت با موفقیت ذخیره شد."
+                    } catch(error:IllegalArgumentException) {
+                        message=error.message ?: "تاریخ یا کد شیفت معتبر نیست."
+                    } catch(error:Exception) {
+                        message="ذخیره شیفت انجام نشد؛ دوباره تلاش کن."
+                    }
+                },
+                modifier=Modifier.fillMaxWidth(),
+                colors=ButtonDefaults.buttonColors(containerColor=accent)
+            ) { Text(if(editingId==null) "ثبت شیفت" else "ذخیره تغییرات", color=Navy, fontWeight=FontWeight.Bold) }
+            if(editingId!=null) {
+                TextButton(onClick={ editingId=null; message="" }) { Text("انصراف از ویرایش", color=Muted) }
+            }
+            if(message.isNotBlank()) Text(message, color=if(message.contains("موفقیت")) Teal else Gold, fontSize=11.sp)
+        }
+
+        CardBox {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("شیفت‌های ثبت‌شده", color=accent, fontWeight=FontWeight.Bold, fontSize=16.sp)
+                Spacer(Modifier.weight(1f))
+                Text("${entries.size} مورد", color=Muted, fontSize=11.sp)
+            }
+            if(entries.isEmpty()) {
+                Text("هنوز شیفتی برای این محل کار ثبت نشده است.", color=Muted, fontSize=12.sp)
+            } else {
+                entries.sortedByDescending { it.jalaliDate }.forEach { entry ->
+                    Divider(color=accent.copy(.18f))
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                            Text("${entry.jalaliDate}  •  ${entry.code.name}", color=White, fontWeight=FontWeight.Bold, fontSize=13.sp)
+                            Text(if(entry.code==ShiftCode.OFF || entry.code==ShiftCode.H || entry.code==ShiftCode.S) "غیرکاری / مرخصی" else "${entry.start} تا ${entry.end}", color=Muted, fontSize=11.sp)
+                        }
+                        TextButton(onClick={
+                            selectedDate=entry.jalaliDate
+                            selectedCode=entry.code
+                            editingId=entry.id
+                            message=""
+                        }) { Text("ویرایش", color=accent, fontSize=11.sp) }
+                        TextButton(onClick={
+                            repository.delete(entry.id)
+                            entries=repository.getForWorkplace(wp.id)
+                            if(editingId==entry.id) editingId=null
+                        }) { Text("حذف", color=Red, fontSize=11.sp) }
+                    }
+                }
+            }
+        }
+
         PageTitle("الگوهای شیفت", if(emergency) "الگوهای اختصاصی اورژانس ۱۱۵" else "الگوهای اختصاصی درمانگاه")
         templates.forEach { t ->
             CardBox(border=accent.copy(.25f)) {
@@ -183,10 +287,6 @@ private fun AlphaShiftApp() {
                     }
                 }
             }
-        }
-        CardBox {
-            Text("مدیریت شیفت‌ها", color=accent, fontWeight=FontWeight.Bold)
-            Text("محیط و الگوها آماده نمایش هستند. ثبت، ویرایش و ذخیره شیفت در مرحله توسعه موتور کاری فعال خواهد شد.", color=Muted, fontSize=11.sp)
         }
     }
 }
