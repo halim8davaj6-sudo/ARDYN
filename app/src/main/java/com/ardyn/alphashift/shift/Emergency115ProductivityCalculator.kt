@@ -107,7 +107,7 @@ object Emergency115ProductivityCalculator {
         var holiday = 0
         var overlap = 0
         var eveningOnly = 0
-        var bonus = 0
+        var weightedHundredths = 0L
 
         val calendar = Calendar.getInstance(
             TimeZone.getTimeZone("UTC"),
@@ -131,33 +131,9 @@ object Emergency115ProductivityCalculator {
             if (isNight) night++
             if (isHoliday) holiday++
             if (isNight && isHoliday) overlap++
-
-            // Highest applicable multiplier wins. No stacking for night + holiday.
-            val multiplier = when {
-                isNight || isHoliday -> policy.nightOrHolidayMultiplier
-                isEvening -> policy.eveningMultiplier
-                else -> 1.0
-            }
             if (isEvening && !isNight && !isHoliday) eveningOnly++
-            bonus += (multiplier - 1.0).toInt() * 0 // keep fractional multipliers exact below
-        }
 
-        // Calculate weighted minutes in hundredths to preserve the 1.2 evening coefficient.
-        var weightedHundredths = 0L
-        for (offset in 0 until actualMinutes) {
-            calendar.timeInMillis = startMillis + offset * 60_000L
-            val dateKey = String.format(
-                Locale.ROOT,
-                "%04d/%02d/%02d",
-                calendar.get(Calendar.YEAR),
-                calendar.get(Calendar.MONTH) + 1,
-                calendar.get(Calendar.DAY_OF_MONTH)
-            )
-            val minuteOfDay = calendar.get(Calendar.HOUR_OF_DAY) * 60 +
-                calendar.get(Calendar.MINUTE)
-            val isNight = policy.nightWindow.contains(minuteOfDay)
-            val isHoliday = dateKey in confirmedHolidayDates
-            val isEvening = policy.eveningWindow?.contains(minuteOfDay) == true
+            // Highest applicable multiplier wins; night + holiday is still only 1.5.
             val multiplier = when {
                 isNight || isHoliday -> policy.nightOrHolidayMultiplier
                 isEvening -> policy.eveningMultiplier
@@ -166,7 +142,7 @@ object Emergency115ProductivityCalculator {
             weightedHundredths += (multiplier * 100.0).toLong()
         }
         val creditedMinutes = ((weightedHundredths + 50L) / 100L).toInt()
-        bonus = creditedMinutes - actualMinutes
+        val bonus = creditedMinutes - actualMinutes
 
         return Emergency115ShiftProductivity(
             shiftId = entry.id,
