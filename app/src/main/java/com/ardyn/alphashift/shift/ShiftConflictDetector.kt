@@ -52,7 +52,8 @@ object ShiftConflictDetector {
                 ) break
 
                 if (second.startMillis < first.endMillis) {
-                    val overlap = ((first.endMillis - second.startMillis) / MINUTE_MILLIS)
+                    val overlapEnd = minOf(first.endMillis, second.endMillis)
+                    val overlap = ((overlapEnd - second.startMillis) / MINUTE_MILLIS)
                         .toInt().coerceAtLeast(1)
                     conflicts += ShiftConflict(
                         first.entry, second.entry, ShiftConflictType.OVERLAP, overlap
