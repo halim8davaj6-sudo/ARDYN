@@ -21,3 +21,10 @@
 
 ## Build automation
 Pushes to `alpha-shift-foundation` run the Android debug APK build workflow.
+
+
+## ALPHA Shift 0.4.3
+
+- Live analog clock with a 24-hour digital display on the Jalali calendar screen.
+- Voice and photo-assisted shift entry with a review step before saving.
+- Clear next-day labels for overnight shifts.
