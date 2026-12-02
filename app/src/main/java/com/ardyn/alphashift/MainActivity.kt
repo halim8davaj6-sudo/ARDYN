@@ -1415,7 +1415,15 @@ private fun AlphaShiftApp() {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     var usePattern by remember { mutableStateOf(false) }
+    var lockoutSeconds by remember { mutableLongStateOf(SecurityStore.lockoutRemainingSeconds(context)) }
     val enteredPattern = remember { mutableStateListOf<Int>() }
+    LaunchedEffect(error,pin,usePattern) {
+        while(SecurityStore.isTemporarilyLocked(context)) {
+            lockoutSeconds=SecurityStore.lockoutRemainingSeconds(context)
+            delay(1000)
+        }
+        lockoutSeconds=0L
+    }
     Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Center) {
         RobotAvatar(100.dp)
         Text("قفل امنیتی ALPHA Shift", color=White, fontSize=21.sp, fontWeight=FontWeight.Bold)
@@ -1425,7 +1433,7 @@ private fun AlphaShiftApp() {
             PatternGrid(enteredPattern) { index -> if(!enteredPattern.contains(index)) enteredPattern.add(index); error=false }
             Text("الگوی انتخاب‌شده: ${enteredPattern.size} نقطه",color=Muted,fontSize=10.sp)
             TextButton(onClick={enteredPattern.clear()}) { Text("پاک‌کردن الگو") }
-            Button(onClick={if(SecurityStore.verifyPattern(context,enteredPattern.toList())){SecurityStore.clearBackground(context);onUnlock()}else{error=true;enteredPattern.clear()}},enabled=enteredPattern.size>=4,modifier=Modifier.fillMaxWidth()) { Text("تأیید الگو") }
+            Button(onClick={if(SecurityStore.verifyPattern(context,enteredPattern.toList())){SecurityStore.clearBackground(context);onUnlock()}else{error=true;enteredPattern.clear()}},enabled=enteredPattern.size>=4 && lockoutSeconds==0L,modifier=Modifier.fillMaxWidth()) { Text("تأیید الگو") }
             TextButton(onClick={usePattern=false;enteredPattern.clear();error=false}) { Text("استفاده از رمز عددی") }
         } else {
             androidx.compose.material3.OutlinedTextField(value=pin,onValueChange={if(it.length<=4 && it.all(Char::isDigit)){pin=it;error=false}},label={Text("رمز چهاررقمی")},singleLine=true,visualTransformation=PasswordVisualTransformation(),keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
@@ -1435,14 +1443,15 @@ private fun AlphaShiftApp() {
         if(SecurityStore.isBiometricEnabled(context) && activity!=null) {
             OutlinedButton(onClick={
                 val prompt=BiometricPrompt(activity,ContextCompat.getMainExecutor(context),object:BiometricPrompt.AuthenticationCallback(){
-                    override fun onAuthenticationSucceeded(result:BiometricPrompt.AuthenticationResult){ SecurityStore.clearBackground(context); onUnlock() }
+                    override fun onAuthenticationSucceeded(result:BiometricPrompt.AuthenticationResult){ SecurityStore.logEvent(context,"BIOMETRIC_UNLOCK_SUCCESS"); SecurityStore.clearBackground(context); onUnlock() }
                 })
                 val info=BiometricPrompt.PromptInfo.Builder().setTitle("باز کردن قفل ALPHA Shift").setSubtitle("اثر انگشت، چهره یا روش امن دستگاه").setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL).build()
                 prompt.authenticate(info)
             }, modifier=Modifier.fillMaxWidth()) { Text("ورود با اثر انگشت / چهره") }
         }
-        if(error) Text(if(usePattern) "الگوی واردشده صحیح نیست." else "رمز واردشده صحیح نیست.",color=Red,fontSize=11.sp)
-        if(!usePattern) Button(onClick={ if(SecurityStore.verifyPin(context,pin)) { SecurityStore.clearBackground(context); onUnlock() } else { error=true; pin="" } }, enabled=pin.length==4, modifier=Modifier.fillMaxWidth().padding(top=14.dp), colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("باز کردن قفل",color=Navy) }
+        if(lockoutSeconds>0) Text("به‌دلیل تلاش‌های ناموفق، ورود موقتاً محدود شده است. $lockoutSeconds ثانیه دیگر تلاش کن.",color=Red,fontSize=11.sp,textAlign=TextAlign.Center)
+        else if(error) Text(if(usePattern) "الگوی واردشده صحیح نیست." else "رمز واردشده صحیح نیست.",color=Red,fontSize=11.sp)
+        if(!usePattern) Button(onClick={ if(SecurityStore.verifyPin(context,pin)) { SecurityStore.clearBackground(context); onUnlock() } else { error=true; pin="" } }, enabled=pin.length==4 && lockoutSeconds==0L, modifier=Modifier.fillMaxWidth().padding(top=14.dp), colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("باز کردن قفل",color=Navy) }
     }
 }
 
