@@ -1,6 +1,13 @@
 package com.ardyn.alphashift
 
 import android.os.Bundle
+import android.content.Intent
+import android.speech.RecognizerIntent
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import kotlinx.coroutines.delay
+import java.util.Locale
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.ComponentActivity
 import androidx.biometric.BiometricPrompt
@@ -70,6 +77,37 @@ private val Red = Color(0xFFFF788A)
 private val Violet = Color(0xFF6255A8)
 private val scheme = darkColorScheme(primary=Blue, onPrimary=Navy, secondary=Teal, background=Navy, onBackground=White, surface=Panel, onSurface=White, surfaceVariant=Panel2, onSurfaceVariant=Muted)
 
+private data class ShiftDraft(val date: String, val start: String, val end: String)
+
+private fun normalizeDigits(value: String): String = buildString {
+    value.forEach { ch ->
+        append(when (ch) {
+            in '۰'..'۹' -> ('0'.code + ch.code - '۰'.code).toChar()
+            in '٠'..'٩' -> ('0'.code + ch.code - '٠'.code).toChar()
+            else -> ch
+        })
+    }
+}
+
+private fun parseShiftDraft(raw: String, defaultDate: String): ShiftDraft? {
+    val normalized = normalizeDigits(raw).replace('٫', ':').replace('.', ':')
+    val dateMatch = Regex("""\d{4}[/-]\d{1,2}[/-]\d{1,2}""").find(normalized)
+    val date = dateMatch?.value?.replace('-', '/')?.split('/')?.let { parts ->
+        if (parts.size == 3) "%04d/%02d/%02d".format(
+            parts[0].toIntOrNull() ?: return@let null,
+            parts[1].toIntOrNull() ?: return@let null,
+            parts[2].toIntOrNull() ?: return@let null
+        ) else null
+    } ?: normalizeDigits(defaultDate).replace('-', '/')
+    val times = Regex("""(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?!\d)""")
+        .findAll(normalized).map { match ->
+            val pieces = match.value.split(':')
+            "%02d:%02d".format(pieces[0].toInt(), pieces[1].toInt())
+        }.toList()
+    if (times.size < 2) return null
+    return ShiftDraft(date, times[0], times[1])
+}
+
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { AlphaShiftApp() } }
 }
@@ -134,7 +172,7 @@ private fun AlphaShiftApp() {
                             3 -> CalendarPage()
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
-                        Text("ALPHA SHIFT  •  نسخه 0.4.2  •  دستیار هوشمند مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
+                        Text("ALPHA SHIFT  •  نسخه 0.4.3  •  دستیار هوشمند مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
                     BottomBar(tab) { tab=it; workplace=null }
                 }
@@ -328,6 +366,43 @@ private fun AlphaShiftApp() {
     var message by remember(wp.id) { mutableStateOf("") }
     var conflictRefresh by remember(wp.id) { mutableIntStateOf(0) }
     var detailEntry by remember(wp.id) { mutableStateOf<com.ardyn.alphashift.domain.ShiftEntry?>(null) }
+    var showDraftDialog by remember(wp.id) { mutableStateOf(false) }
+    var draftDate by remember(wp.id) { mutableStateOf(selectedDate) }
+    var draftStart by remember(wp.id) { mutableStateOf("19:30") }
+    var draftEnd by remember(wp.id) { mutableStateOf("07:30") }
+    var draftSourceText by remember(wp.id) { mutableStateOf("") }
+    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            runCatching { InputImage.fromFilePath(context, uri) }
+                .onSuccess { image ->
+                    TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image)
+                        .addOnSuccessListener { result ->
+                            val extracted = result.text
+                            val parsed = parseShiftDraft(extracted, selectedDate)
+                            draftDate = parsed?.date ?: selectedDate
+                            draftStart = parsed?.start ?: customStart
+                            draftEnd = parsed?.end ?: customEnd
+                            draftSourceText = extracted
+                            showDraftDialog = true
+                            if (parsed == null) message = "متن تصویر خوانده شد؛ ساعت شروع و پایان را در پنجره بازبینی وارد کن."
+                        }
+                        .addOnFailureListener { message = "خواندن تصویر ناموفق بود؛ تصویر واضح‌تری انتخاب کن." }
+                }
+                .onFailure { message = "بازکردن تصویر ناموفق بود." }
+        }
+    }
+    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            val parsed = parseShiftDraft(spoken, selectedDate)
+            draftDate = parsed?.date ?: selectedDate
+            draftStart = parsed?.start ?: customStart
+            draftEnd = parsed?.end ?: customEnd
+            draftSourceText = spoken
+            showDraftDialog = true
+            if (parsed == null) message = "گفتار دریافت شد؛ ساعت شروع و پایان را در پنجره بازبینی تکمیل کن."
+        }
+    }
     val conflicts = remember(conflictRefresh, workplaces) { ShiftConflictDetector.detect(repository.getAll().filter { entry -> workplaces.any { it.id==entry.workplaceId && it.isEnabled } }, workplaces.filter { it.isEnabled }) }
 
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
@@ -340,6 +415,22 @@ private fun AlphaShiftApp() {
 
         CardBox(border=accent.copy(.55f)) {
             Text(if(editingId==null) "ثبت شیفت جدید" else "ویرایش شیفت", color=accent, fontWeight=FontWeight.Bold, fontSize=17.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick={ photoLauncher.launch("image/*") }, modifier=Modifier.weight(1f)) { Text("ثبت با عکس", color=accent, fontSize=11.sp) }
+                OutlinedButton(
+                    onClick={
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+                            putExtra(RecognizerIntent.EXTRA_PROMPT, "شیفت و ساعت شروع و پایان را بگو")
+                        }
+                        runCatching { voiceLauncher.launch(intent) }
+                            .onFailure { message = "سرویس تشخیص گفتار فارسی روی این گوشی در دسترس نیست." }
+                    },
+                    modifier=Modifier.weight(1f)
+                ) { Text("ثبت با صدا", color=accent, fontSize=11.sp) }
+            }
+            Text("اطلاعات استخراج‌شده پیش از ذخیره قابل بازبینی و اصلاح است. تشخیص متن فارسی در عکس ممکن است کامل نباشد.", color=Muted, fontSize=10.sp)
             OutlinedTextField(
                 value=selectedDate,
                 onValueChange={ selectedDate=it; message="" },
@@ -372,6 +463,7 @@ private fun AlphaShiftApp() {
                     if(chosen.countsAsWork) "ساعت کاری: ${chosen.start} تا ${chosen.end}" else "ثبت روز غیرکاری / مرخصی",
                     color=White, fontSize=12.sp
                 )
+                if (chosen.countsAsWork && chosen.end <= chosen.start) Text("پایان در روز بعد: ${chosen.end} (فردا)", color=Teal, fontSize=11.sp, fontWeight=FontWeight.SemiBold)
                 if(chosen.breakMinutes>0) Text("کسر استراحت: ${chosen.breakMinutes} دقیقه", color=Muted, fontSize=11.sp)
             }
             }
@@ -428,7 +520,12 @@ private fun AlphaShiftApp() {
                     Row(Modifier.fillMaxWidth().clickable { detailEntry=entry }, verticalAlignment=Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
                             Text("${entry.jalaliDate}  •  ${entry.code.name}", color=White, fontWeight=FontWeight.Bold, fontSize=13.sp)
-                            Text(if(entry.code==ShiftCode.OFF || entry.code==ShiftCode.H || entry.code==ShiftCode.S) "غیرکاری / مرخصی" else "${entry.start} تا ${entry.end}", color=Muted, fontSize=11.sp)
+                            Text(
+                                if(entry.code==ShiftCode.OFF || entry.code==ShiftCode.H || entry.code==ShiftCode.S) "غیرکاری / مرخصی"
+                                else if(entry.end <= entry.start) "${entry.start} تا ${entry.end}  •  پایان فردا"
+                                else "${entry.start} تا ${entry.end}",
+                                color=Muted, fontSize=11.sp
+                            )
                             Text("برای مشاهده جزئیات لمس کن", color=Blue.copy(.85f), fontSize=9.sp)
                         }
                         TextButton(onClick={
@@ -487,6 +584,45 @@ private fun AlphaShiftApp() {
         }
     }
 
+    if (showDraftDialog) AlertDialog(
+        onDismissRequest={ showDraftDialog=false },
+        containerColor=Panel,
+        title={ Text("بازبینی شیفت استخراج‌شده", color=White, fontWeight=FontWeight.Bold) },
+        text={
+            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                if (draftSourceText.isNotBlank()) Text("متن دریافت‌شده: $draftSourceText", color=Muted, fontSize=10.sp)
+                OutlinedTextField(value=draftDate, onValueChange={draftDate=it}, label={Text("تاریخ شروع (شمسی)")}, singleLine=true, modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(value=draftStart, onValueChange={draftStart=it}, label={Text("ساعت شروع")}, singleLine=true, modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(value=draftEnd, onValueChange={draftEnd=it}, label={Text("ساعت پایان")}, singleLine=true, modifier=Modifier.fillMaxWidth())
+                if (normalizeDigits(draftEnd) <= normalizeDigits(draftStart)) Text("پایان این شیفت در روز بعد ثبت می‌شود.", color=Teal, fontSize=11.sp)
+            }
+        },
+        confirmButton={
+            TextButton(onClick={
+                runCatching {
+                    val date = normalizeDigits(draftDate).replace('-', '/')
+                    val start = normalizeDigits(draftStart)
+                    val end = normalizeDigits(draftEnd)
+                    val code = templates.firstOrNull { it.start == start && it.end == end }?.code
+                        ?: if (wp.category == WorkplaceCategory.CUSTOM) ShiftCode.D else selectedCode
+                    val entry = com.ardyn.alphashift.domain.ShiftEntry(
+                        id=UUID.randomUUID().toString(), workplaceId=wp.id, jalaliDate=date,
+                        code=code, start=start, end=end, breakMinutes=0
+                    )
+                    ShiftCalculator.duration(entry)
+                    repository.upsert(entry)
+                    entries=repository.getForWorkplace(wp.id)
+                    conflictRefresh++
+                    selectedDate=date
+                    selectedCode=code
+                    message="شیفت پس از بازبینی ذخیره شد."
+                    showDraftDialog=false
+                }.onFailure { message=it.message ?: "اطلاعات شیفت معتبر نیست؛ تاریخ و ساعت را بررسی کن." }
+            }) { Text("تأیید و ذخیره", color=Teal) }
+        },
+        dismissButton={ TextButton(onClick={showDraftDialog=false}) { Text("انصراف", color=Muted) } }
+    )
+
     detailEntry?.let { entry ->
         val duration = ShiftCalculator.duration(entry)
         fun formatMinutes(minutes:Int):String = "%02d:%02d".format(minutes / 60, minutes % 60)
@@ -503,7 +639,7 @@ private fun AlphaShiftApp() {
                         Text(if(entry.code==ShiftCode.OFF) "روز غیرکاری" else if(entry.code==ShiftCode.H) "مرخصی استحقاقی" else "مرخصی استعلاجی", color=Muted)
                     } else {
                         Text("ساعت شروع: ${entry.start}", color=White)
-                        Text("ساعت پایان: ${entry.end}", color=White)
+                        Text("ساعت پایان: ${entry.end}" + if(entry.end <= entry.start) "  •  روز بعد (فردا)" else "", color=White)
                         Divider(color=Muted.copy(.25f))
                         Text("مدت حضور خام: ${formatMinutes(duration.grossMinutes)}", color=White)
                         Text("کسر استراحت: ${formatMinutes(duration.breakMinutes)}", color=Gold)
@@ -621,6 +757,55 @@ private fun AlphaShiftApp() {
     }
 }
 
+@Composable private fun LiveClockCard() {
+    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+    val clock = java.util.Calendar.getInstance().apply { timeInMillis = nowMillis }
+    val hour = clock.get(java.util.Calendar.HOUR_OF_DAY)
+    val minute = clock.get(java.util.Calendar.MINUTE)
+    val second = clock.get(java.util.Calendar.SECOND)
+    val digital = String.format(Locale.US, "%02d:%02d:%02d", hour, minute, second)
+        .map { ch -> if (ch in '0'..'9') ('۰'.code + ch.code - '0'.code).toChar() else ch }.joinToString("")
+    val jalaliToday = JalaliDate.from(java.util.Date(nowMillis))
+    CardBox(border=Teal.copy(.55f), background=Color(0xFF102B46)) {
+        Text("ساعت محلی دستگاه", color=Blue, fontWeight=FontWeight.Bold, fontSize=12.sp)
+        Box(Modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
+            Canvas(Modifier.size(190.dp)) {
+                val c = Offset(size.width / 2f, size.height / 2f)
+                val radius = size.minDimension * .43f
+                drawCircle(Color(0xFF173F5F), radius, c)
+                drawCircle(Teal.copy(alpha=.65f), radius, c, style=androidx.compose.ui.graphics.drawscope.Stroke(width=3.dp.toPx()))
+                for (tick in 0 until 60) {
+                    val angle = Math.PI * tick / 30.0 - Math.PI / 2.0
+                    val major = tick % 5 == 0
+                    val outer = radius * .91f
+                    val inner = radius * if (major) .78f else .86f
+                    val start = Offset(c.x + kotlin.math.cos(angle).toFloat() * inner, c.y + kotlin.math.sin(angle).toFloat() * inner)
+                    val end = Offset(c.x + kotlin.math.cos(angle).toFloat() * outer, c.y + kotlin.math.sin(angle).toFloat() * outer)
+                    drawLine(if (major) Blue else Muted.copy(alpha=.65f), start, end, strokeWidth=if (major) 2.5.dp.toPx() else 1.dp.toPx())
+                }
+                val secondAngle = Math.PI * second / 30.0 - Math.PI / 2.0
+                val minuteAngle = Math.PI * (minute + second / 60.0) / 30.0 - Math.PI / 2.0
+                val hourAngle = Math.PI * ((hour % 12) + minute / 60.0) / 6.0 - Math.PI / 2.0
+                fun hand(angle: Double, length: Float, color: Color, width: Float) {
+                    drawLine(color, c, Offset(c.x + kotlin.math.cos(angle).toFloat() * length, c.y + kotlin.math.sin(angle).toFloat() * length), strokeWidth=width, cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                hand(hourAngle, radius * .48f, White, 5.dp.toPx())
+                hand(minuteAngle, radius * .68f, Blue, 3.5.dp.toPx())
+                hand(secondAngle, radius * .78f, Teal, 1.5.dp.toPx())
+                drawCircle(Gold, 4.dp.toPx(), c)
+            }
+        }
+        Text(digital, color=White, fontSize=28.sp, fontWeight=FontWeight.Bold, letterSpacing=2.sp, modifier=Modifier.fillMaxWidth(), textAlign=TextAlign.Center)
+        Text("${jalaliToday.formatted()}  •  ساعت ۲۴ ساعته", color=Muted, fontSize=11.sp, modifier=Modifier.fillMaxWidth(), textAlign=TextAlign.Center)
+    }
+}
+
 @Composable private fun CalendarPage() {
     val today=JalaliDate.today()
     var year by remember { mutableIntStateOf(today.year) }
@@ -629,6 +814,7 @@ private fun AlphaShiftApp() {
     val count=JalaliDate.daysInMonth(year,month)
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
         PageTitle("تقویم کاری", "تقویم شمسی • نمایش ۲۴ ساعته")
+        LiveClockCard()
         CardBox {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Text("‹", Modifier.clickable { if(month==1){month=12;year--}else month-- }.padding(10.dp), color=Blue, fontSize=25.sp)
