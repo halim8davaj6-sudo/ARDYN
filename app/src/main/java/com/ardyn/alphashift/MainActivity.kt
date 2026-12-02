@@ -1328,6 +1328,7 @@ private fun AlphaShiftApp() {
     var biometricEnabled by remember { mutableStateOf(prefs.getBoolean("biometric_enabled", false)) }
     var patternSet by remember { mutableStateOf(SecurityStore.hasPattern(context)) }
     var showPatternSetup by remember { mutableStateOf(false) }
+    var auditEvents by remember { mutableStateOf(SecurityStore.recentEvents(context,8)) }
     val setupPattern = remember { mutableStateListOf<Int>() }
     CardBox(border=Teal.copy(.45f)) {
         Text("امنیت و قفل برنامه", color=Teal, fontWeight=FontWeight.Bold)
@@ -1340,7 +1341,7 @@ private fun AlphaShiftApp() {
                 Text("ورود با اثر انگشت یا چهره", color=White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
                 Text("در صورت پشتیبانی گوشی و ثبت بیومتریک در تنظیمات Android", color=Muted, fontSize=10.sp)
             }
-            Switch(checked=biometricEnabled, enabled=pinSet, onCheckedChange={ biometricEnabled=it; prefs.edit().putBoolean("biometric_enabled",it).apply() })
+            Switch(checked=biometricEnabled, enabled=pinSet, onCheckedChange={ biometricEnabled=it; prefs.edit().putBoolean("biometric_enabled",it).apply(); SecurityStore.logEvent(context,if(it) "BIOMETRIC_ENABLED" else "BIOMETRIC_DISABLED"); auditEvents=SecurityStore.recentEvents(context,8) })
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1352,12 +1353,33 @@ private fun AlphaShiftApp() {
         Text("قفل خودکار پس از خروج از برنامه", color=White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
         val options=listOf(0 to "بلافاصله", 30 to "۳۰ ثانیه", 60 to "۱ دقیقه", 120 to "۲ دقیقه", 300 to "۵ دقیقه", 600 to "۱۰ دقیقه", 900 to "۱۵ دقیقه", 1800 to "۳۰ دقیقه", 3600 to "۱ ساعت", -1 to "غیرفعال")
         options.forEach { (seconds,label) ->
-            Row(Modifier.fillMaxWidth().clickable { timeout=seconds; prefs.edit().putInt("timeout_seconds",seconds).apply() }.padding(vertical=3.dp), verticalAlignment=Alignment.CenterVertically) {
-                RadioButton(selected=timeout==seconds, onClick={ timeout=seconds; prefs.edit().putInt("timeout_seconds",seconds).apply() })
+            Row(Modifier.fillMaxWidth().clickable { timeout=seconds; prefs.edit().putInt("timeout_seconds",seconds).apply(); SecurityStore.logEvent(context,"AUTO_LOCK_TIMEOUT_CHANGED"); auditEvents=SecurityStore.recentEvents(context,8) }.padding(vertical=3.dp), verticalAlignment=Alignment.CenterVertically) {
+                RadioButton(selected=timeout==seconds, onClick={ timeout=seconds; prefs.edit().putInt("timeout_seconds",seconds).apply(); SecurityStore.logEvent(context,"AUTO_LOCK_TIMEOUT_CHANGED"); auditEvents=SecurityStore.recentEvents(context,8) })
                 Text(label, color=White, fontSize=12.sp)
             }
         }
         if(!pinSet) Text("تا زمانی که رمز تنظیم نشود، قفل خودکار فعال نخواهد شد.", color=Gold, fontSize=10.sp)
+        Divider(color=Muted.copy(.18f))
+        Text("گزارش رویدادهای امنیتی",color=Teal,fontWeight=FontWeight.Bold,fontSize=12.sp)
+        if(auditEvents.isEmpty()) Text("هنوز رویداد امنیتی ثبت نشده است.",color=Muted,fontSize=10.sp)
+        auditEvents.forEach { event ->
+            val label=when(event.action) {
+                "PIN_CREATED" -> "رمز برنامه ایجاد شد"
+                "PIN_CHANGED" -> "رمز برنامه تغییر کرد"
+                "PIN_UNLOCK_SUCCESS" -> "ورود موفق با رمز"
+                "PIN_UNLOCK_FAILED" -> "تلاش ناموفق برای ورود با رمز"
+                "PATTERN_CONFIGURED" -> "الگوی ورود تنظیم شد"
+                "PATTERN_UNLOCK_SUCCESS" -> "ورود موفق با الگو"
+                "PATTERN_UNLOCK_FAILED" -> "تلاش ناموفق برای ورود با الگو"
+                "BIOMETRIC_ENABLED" -> "ورود زیست‌سنجی فعال شد"
+                "BIOMETRIC_DISABLED" -> "ورود زیست‌سنجی غیرفعال شد"
+                "AUTO_LOCK_TIMEOUT_CHANGED" -> "زمان قفل خودکار تغییر کرد"
+                "TEMPORARY_LOCKOUT" -> "قفل موقت پس از تلاش‌های ناموفق"
+                "APP_BACKGROUNDED" -> "برنامه به پس‌زمینه رفت"
+                else -> event.action
+            }
+            Text("• $label  |  "+java.text.SimpleDateFormat("MM/dd HH:mm",Locale.getDefault()).format(java.util.Date(event.timestamp)),color=Muted,fontSize=10.sp)
+        }
     }
     if(showPatternSetup) AlertDialog(
         onDismissRequest={showPatternSetup=false},
@@ -1382,7 +1404,7 @@ private fun AlphaShiftApp() {
             }
         },
         confirmButton={ TextButton(onClick={
-            if(first.length==4 && first==second) { SecurityStore.setPin(context,first); pinSet=true; showSetup=false }
+            if(first.length==4 && first==second) { SecurityStore.setPin(context,first); pinSet=true; auditEvents=SecurityStore.recentEvents(context,8); showSetup=false }
         }, enabled=first.length==4 && first==second) { Text("ذخیره") } },
         dismissButton={TextButton(onClick={showSetup=false}){Text("انصراف")}}
     )
