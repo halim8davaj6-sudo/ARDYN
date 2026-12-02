@@ -229,7 +229,14 @@ private fun AlphaShiftApp() {
             onClick={
                 runCatching {
                     SecurityStore.setPin(context,first)
-                    SecurePreferences.get(context,"alpha_security").edit().putInt("timeout_seconds",60).commit()
+                    val biometricAvailable = androidx.biometric.BiometricManager.from(context)
+                        .canAuthenticate(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+                        androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+                    SecurePreferences.get(context,"alpha_security").edit()
+                        .putInt("timeout_seconds",60)
+                        .putBoolean("biometric_enabled",biometricAvailable)
+                        .commit()
+                    if(biometricAvailable) SecurityStore.logEvent(context,"BIOMETRIC_ENABLED")
                     SecurityStore.logEvent(context,"FIRST_RUN_SECURITY_SETUP_COMPLETED")
                     SecurityStore.clearBackground(context)
                 }.onSuccess { onComplete() }.onFailure { error="ذخیره تنظیمات امنیتی انجام نشد. دوباره تلاش کن." }
@@ -1382,6 +1389,7 @@ private fun AlphaShiftApp() {
     var showSetup by remember { mutableStateOf(false) }
     var timeout by remember { mutableIntStateOf(prefs.getInt("timeout_seconds", 60)) }
     var biometricEnabled by remember { mutableStateOf(prefs.getBoolean("biometric_enabled", false)) }
+    val biometricAvailable = remember(context) { androidx.biometric.BiometricManager.from(context).canAuthenticate(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS }
     var patternSet by remember { mutableStateOf(SecurityStore.hasPattern(context)) }
     var showPatternSetup by remember { mutableStateOf(false) }
     var auditEvents by remember { mutableStateOf(SecurityStore.recentEvents(context,8)) }
@@ -1395,9 +1403,9 @@ private fun AlphaShiftApp() {
         Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("ورود با اثر انگشت یا چهره", color=White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
-                Text("در صورت پشتیبانی گوشی و ثبت بیومتریک در تنظیمات Android", color=Muted, fontSize=10.sp)
+                Text(if(biometricAvailable) "ورود زیست‌سنجی در این گوشی در دسترس است." else "برای فعال‌سازی، اثر انگشت یا چهره را در تنظیمات گوشی ثبت کن.", color=Muted, fontSize=10.sp)
             }
-            Switch(checked=biometricEnabled, enabled=pinSet, onCheckedChange={ biometricEnabled=it; prefs.edit().putBoolean("biometric_enabled",it).apply(); SecurityStore.logEvent(context,if(it) "BIOMETRIC_ENABLED" else "BIOMETRIC_DISABLED"); auditEvents=SecurityStore.recentEvents(context,8) })
+            Switch(checked=biometricEnabled, enabled=pinSet && biometricAvailable, onCheckedChange={ biometricEnabled=it; prefs.edit().putBoolean("biometric_enabled",it).apply(); SecurityStore.logEvent(context,if(it) "BIOMETRIC_ENABLED" else "BIOMETRIC_DISABLED"); auditEvents=SecurityStore.recentEvents(context,8) })
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1407,7 +1415,7 @@ private fun AlphaShiftApp() {
             OutlinedButton(onClick={setupPattern.clear(); showPatternSetup=true}, enabled=pinSet) { Text(if(patternSet) "تغییر" else "تنظیم") }
         }
         Text("قفل خودکار پس از خروج از برنامه", color=White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
-        val options=listOf(0 to "بلافاصله", 30 to "۳۰ ثانیه", 60 to "۱ دقیقه", 120 to "۲ دقیقه", 300 to "۵ دقیقه", 600 to "۱۰ دقیقه", 900 to "۱۵ دقیقه", 1800 to "۳۰ دقیقه", 3600 to "۱ ساعت", -1 to "غیرفعال")
+        val options=listOf(0 to "بلافاصله", 30 to "۳۰ ثانیه", 60 to "۱ دقیقه", 120 to "۲ دقیقه", 300 to "۵ دقیقه", 600 to "۱۰ دقیقه", 900 to "۱۵ دقیقه", 1800 to "۳۰ دقیقه", 3600 to "۱ ساعت")
         options.forEach { (seconds,label) ->
             Row(Modifier.fillMaxWidth().clickable { timeout=seconds; prefs.edit().putInt("timeout_seconds",seconds).apply(); SecurityStore.logEvent(context,"AUTO_LOCK_TIMEOUT_CHANGED"); auditEvents=SecurityStore.recentEvents(context,8) }.padding(vertical=3.dp), verticalAlignment=Alignment.CenterVertically) {
                 RadioButton(selected=timeout==seconds, onClick={ timeout=seconds; prefs.edit().putInt("timeout_seconds",seconds).apply(); SecurityStore.logEvent(context,"AUTO_LOCK_TIMEOUT_CHANGED"); auditEvents=SecurityStore.recentEvents(context,8) })
