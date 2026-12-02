@@ -815,7 +815,7 @@ private fun AlphaShiftApp() {
     val shiftRepository=remember(context) { ShiftRepository(context) }
     val workplaceRepository=remember(context) { WorkplaceRepository(context) }
     var entries by remember(context) { mutableStateOf(shiftRepository.getAll()) }
-    val workplaces=remember(context) { workplaceRepository.getAll().filter { it.isEnabled } }
+    val workplaces=remember(context) { workplaceRepository.getAll() }
     var year by remember { mutableIntStateOf(today.year) }
     var month by remember { mutableIntStateOf(today.month) }
     var selectedDay by remember { mutableIntStateOf(today.day) }
@@ -917,7 +917,7 @@ private fun AlphaShiftApp() {
                             fontSize=12.sp
                         )
                         if(!nonWorking && entry.end<=entry.start) {
-                            Text("پایان در روز بعد • ${entry.end} فردا • ${ShiftCalculator.duration(entry).netMinutes/60} ساعت پیوسته",color=Gold,fontSize=10.sp)
+                            Text("پایان در روز بعد • ${entry.end} فردا • ${String.format(Locale.ROOT, "%.1f", ShiftCalculator.duration(entry).netMinutes/60.0)} ساعت پیوسته",color=Gold,fontSize=10.sp)
                         } else if(!nonWorking) {
                             Text("مدت کار: ${ShiftCalculator.duration(entry).netMinutes/60.0} ساعت",color=Muted,fontSize=10.sp)
                         }
