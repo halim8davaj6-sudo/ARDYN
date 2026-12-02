@@ -121,6 +121,7 @@ private fun AlphaShiftApp() {
     LaunchedEffect(context) { BackupScheduler.ensureScheduled(context) }
     val onboardingPrefs = remember(context) { SecurePreferences.get(context,"alpha_shift_onboarding") }
     var hasEntered by remember { mutableStateOf(onboardingPrefs.getBoolean("guest_entered", false)) }
+    var needsSecuritySetup by remember { mutableStateOf(!SecurityStore.hasPin(context)) }
     var locked by remember { mutableStateOf(SecurityStore.shouldLock(context)) }
     val activity = context as? ComponentActivity
     DisposableEffect(activity) {
@@ -138,6 +139,19 @@ private fun AlphaShiftApp() {
                     WelcomePage(onGuest={
                         onboardingPrefs.edit().putBoolean("guest_entered", true).apply()
                         hasEntered=true
+                    })
+                }
+            }
+        }
+        return
+    }
+    if (needsSecuritySetup) {
+        MaterialTheme(colorScheme=scheme) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Surface(Modifier.fillMaxSize(), color=Navy) {
+                    FirstRunSecuritySetup(onComplete={
+                        needsSecuritySetup=false
+                        locked=false
                     })
                 }
             }
@@ -181,6 +195,48 @@ private fun AlphaShiftApp() {
                 }
             }
         }
+    }
+}
+
+@Composable private fun FirstRunSecuritySetup(onComplete:()->Unit) {
+    val context=LocalContext.current
+    var first by remember { mutableStateOf("") }
+    var second by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(
+        Modifier.fillMaxSize().background(Navy).verticalScroll(rememberScrollState()).padding(28.dp),
+        horizontalAlignment=Alignment.CenterHorizontally,
+        verticalArrangement=Arrangement.Center
+    ) {
+        RobotAvatar(104.dp)
+        Text("راه‌اندازی امنیت ALPHA Shift",color=White,fontSize=22.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
+        Text("برای محافظت از برنامه و اطلاعات شیفت‌ها، پیش از ورود یک رمز چهاررقمی تعیین کن. این مرحله قابل رد کردن نیست.",color=Muted,fontSize=13.sp,textAlign=TextAlign.Center)
+        Spacer(Modifier.height(18.dp))
+        androidx.compose.material3.OutlinedTextField(
+            value=first,onValueChange={if(it.length<=4 && it.all(Char::isDigit)) first=it},
+            label={Text("رمز چهاررقمی")},singleLine=true,
+            visualTransformation=PasswordVisualTransformation(),
+            keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=KeyboardType.NumberPassword)
+        )
+        androidx.compose.material3.OutlinedTextField(
+            value=second,onValueChange={if(it.length<=4 && it.all(Char::isDigit)) second=it},
+            label={Text("تکرار رمز")},singleLine=true,
+            visualTransformation=PasswordVisualTransformation(),
+            keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=KeyboardType.NumberPassword)
+        )
+        if(error.isNotBlank()) Text(error,color=Red,fontSize=11.sp)
+        Button(
+            onClick={
+                runCatching {
+                    SecurityStore.setPin(context,first)
+                    SecurePreferences.get(context,"alpha_security").edit().putInt("timeout_seconds",60).commit()
+                    SecurityStore.logEvent(context,"FIRST_RUN_SECURITY_SETUP_COMPLETED")
+                    SecurityStore.clearBackground(context)
+                }.onSuccess { onComplete() }.onFailure { error="ذخیره تنظیمات امنیتی انجام نشد. دوباره تلاش کن." }
+            },
+            enabled=first.length==4 && first==second,
+            modifier=Modifier.fillMaxWidth()
+        ) { Text("فعال‌سازی قفل و ورود به برنامه") }
     }
 }
 
