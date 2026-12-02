@@ -142,11 +142,7 @@ object SecurityStore {
     private fun registerFailedAttempt(context:Context, action:String) {
         val prefs=SecurePreferences.get(context,PREFS)
         val count=prefs.getInt("failed_unlock_attempts",0)+1
-        val lockMillis=when {
-            count>=10 -> 5*60*1000L
-            count>=5 -> 30*1000L
-            else -> 0L
-        }
+        val lockMillis=SecurityPolicy.lockoutDurationMillis(count)
         prefs.edit().putInt("failed_unlock_attempts",count)
             .putLong("lockout_until",if(lockMillis>0) System.currentTimeMillis()+lockMillis else 0L)
             .apply()
