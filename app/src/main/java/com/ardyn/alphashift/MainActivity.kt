@@ -172,7 +172,7 @@ private fun AlphaShiftApp() {
                             3 -> CalendarPage()
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
-                        Text("ALPHA SHIFT  •  نسخه 0.4.3  •  دستیار هوشمند مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
+                        Text("ALPHA SHIFT  •  نسخه 0.4.4  •  دستیار هوشمند مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
                     BottomBar(tab) { tab=it; workplace=null }
                 }
