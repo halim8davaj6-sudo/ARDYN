@@ -119,7 +119,7 @@ class MainActivity : FragmentActivity() {
 private fun AlphaShiftApp() {
     val context = LocalContext.current
     LaunchedEffect(context) { BackupScheduler.ensureScheduled(context) }
-    val onboardingPrefs = remember(context) { context.getSharedPreferences("alpha_shift_onboarding", android.content.Context.MODE_PRIVATE) }
+    val onboardingPrefs = remember(context) { SecurePreferences.get(context,"alpha_shift_onboarding") }
     var hasEntered by remember { mutableStateOf(onboardingPrefs.getBoolean("guest_entered", false)) }
     var locked by remember { mutableStateOf(SecurityStore.shouldLock(context)) }
     val activity = context as? ComponentActivity
@@ -1319,7 +1319,7 @@ private fun AlphaShiftApp() {
 
 @Composable private fun SecuritySettingsCard() {
     val context=LocalContext.current
-    val prefs=remember(context) { context.getSharedPreferences("alpha_security", android.content.Context.MODE_PRIVATE) }
+    val prefs=remember(context) { SecurePreferences.get(context,"alpha_security") }
     var pinSet by remember { mutableStateOf(SecurityStore.hasPin(context)) }
     var first by remember { mutableStateOf("") }
     var second by remember { mutableStateOf("") }
