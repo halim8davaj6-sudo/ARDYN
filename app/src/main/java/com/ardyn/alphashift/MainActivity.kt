@@ -630,17 +630,88 @@ private fun AlphaShiftApp() {
 }
 
 @Composable private fun SettingsPage(avatar:String, setAvatar:(String)->Unit, voice:String, setVoice:(String)->Unit, workplaces:List<Workplace>, onWorkplacesChanged:()->Unit) {
-    Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
-        PageTitle("تنظیمات", "شخصی‌سازی تجربه ALPHA Shift")
-        ChoiceCard("آواتار ALPHA", avatar, listOf("مرد","زن"), setAvatar)
-        ChoiceCard("صدای ALPHA", voice, listOf("مرد","زن"), setVoice)
-        WorkplaceManagementCard(workplaces, onWorkplacesChanged)
-        SecuritySettingsCard()
-        listOf("زبان برنامه  •  فارسی","تقویم پیش‌فرض  •  هجری شمسی","قالب ساعت  •  ۲۴ ساعته","فاصله پیش‌فرض بین محل‌ها  •  ۱۵ دقیقه").forEach {
-            CardBox { Text(it, color=White, fontSize=13.sp) }
+    var section by remember { mutableStateOf<String?>(null) }
+
+    if (section == null) {
+        Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
+            PageTitle("تنظیمات", "برای دیدن گزینه‌ها، وارد بخش موردنظر شو")
+            SettingsMenuItem("هویت و صدای ALPHA", "آواتار، صدای دستیار و شیوه تعامل") { section="assistant" }
+            SettingsMenuItem("مدیریت محل‌های کار", "افزودن، ویرایش و فعال‌سازی یک یا چند شغل") { section="workplaces" }
+            SettingsMenuItem("امنیت و حریم خصوصی", "رمز، قفل خودکار و روش‌های ورود امن") { section="security" }
+            SettingsMenuItem("پشتیبان‌گیری و بازیابی", "نسخه محلی و ابری اطلاعات") { section="backup" }
+            SettingsMenuItem("تنظیمات عمومی", "زبان، تقویم، ساعت و رفت‌وآمد") { section="general" }
+            SettingsMenuItem("درباره برنامه", "اطلاعات نسخه و وضعیت توسعه ALPHA Shift") { section="about" }
         }
-        BackupSettingsCard()
-        CardBox { Text("درباره برنامه", color=Gold, fontWeight=FontWeight.Bold); Text("ALPHA Shift  •  نسخه آزمایشی طراحی رابط کاربری", color=Muted, fontSize=11.sp) }
+    } else {
+        Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
+            TextButton(onClick={ section=null }, modifier=Modifier.align(Alignment.Start)) {
+                Text("← بازگشت به تنظیمات", color=Blue, fontWeight=FontWeight.SemiBold)
+            }
+            when(section) {
+                "assistant" -> {
+                    PageTitle("هویت و صدای ALPHA", "شخصی‌سازی ظاهر و صدای دستیار")
+                    ChoiceCard("آواتار ALPHA", avatar, listOf("مرد","زن"), setAvatar)
+                    ChoiceCard("صدای ALPHA", voice, listOf("مرد","زن"), setVoice)
+                }
+                "workplaces" -> {
+                    PageTitle("مدیریت محل‌های کار", "تنظیم مستقل هر محل کار؛ از یک شغل تا چند شغل")
+                    WorkplaceManagementCard(workplaces, onWorkplacesChanged)
+                }
+                "security" -> {
+                    PageTitle("امنیت و حریم خصوصی", "کنترل دسترسی به برنامه و اطلاعات")
+                    SecuritySettingsCard()
+                }
+                "backup" -> {
+                    PageTitle("پشتیبان‌گیری و بازیابی", "از اطلاعات شیفت‌ها و تنظیمات محافظت کن")
+                    BackupSettingsCard()
+                }
+                "general" -> {
+                    PageTitle("تنظیمات عمومی", "تنظیمات پایه تجربه کاربری")
+                    CardBox {
+                        Text("زبان برنامه", color=Blue, fontWeight=FontWeight.Bold)
+                        Text("فارسی", color=White, fontSize=13.sp)
+                        Divider(color=Muted.copy(.16f))
+                        Text("تقویم پیش‌فرض", color=Blue, fontWeight=FontWeight.Bold)
+                        Text("هجری شمسی", color=White, fontSize=13.sp)
+                        Divider(color=Muted.copy(.16f))
+                        Text("قالب ساعت", color=Blue, fontWeight=FontWeight.Bold)
+                        Text("۲۴ ساعته", color=White, fontSize=13.sp)
+                        Divider(color=Muted.copy(.16f))
+                        Text("فاصله پیش‌فرض بین محل‌ها", color=Blue, fontWeight=FontWeight.Bold)
+                        Text("۱۵ دقیقه", color=White, fontSize=13.sp)
+                    }
+                }
+                "about" -> {
+                    PageTitle("درباره ALPHA Shift", "اطلاعات برنامه")
+                    CardBox {
+                        Text("ALPHA Shift", color=Gold, fontWeight=FontWeight.Bold, fontSize=17.sp)
+                        Text("نسخه آزمایشی در حال توسعه", color=White, fontSize=13.sp)
+                        Text("امکانات و بخش‌ها به‌تدریج تکمیل و پس از آزمون در نسخه‌های بعدی ارائه می‌شوند.", color=Muted, fontSize=11.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun SettingsMenuItem(title:String, subtitle:String, onClick:()->Unit) {
+    Card(
+        modifier=Modifier.fillMaxWidth().clickable(onClick=onClick),
+        shape=RoundedCornerShape(17.dp),
+        colors=CardDefaults.cardColors(containerColor=Panel),
+        border=BorderStroke(1.dp, Blue.copy(alpha=.22f))
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal=16.dp, vertical=15.dp),
+            verticalAlignment=Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.spacedBy(12.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Text(title, color=White, fontSize=14.sp, fontWeight=FontWeight.Bold)
+                Text(subtitle, color=Muted, fontSize=10.sp)
+            }
+            Text("‹", color=Blue, fontSize=25.sp, fontWeight=FontWeight.Bold)
+        }
     }
 }
 
