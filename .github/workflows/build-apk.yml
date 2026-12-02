@@ -12,6 +12,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     env:
       ALPHA_SHIFT_KEYSTORE_BASE64: ${{ secrets.ALPHA_SHIFT_KEYSTORE_BASE64 }}
       ALPHA_SHIFT_STORE_PASSWORD: ${{ secrets.ALPHA_SHIFT_STORE_PASSWORD }}
@@ -37,7 +38,7 @@ jobs:
           echo "$ALPHA_SHIFT_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/alpha-shift.keystore"
           echo "ALPHA_SHIFT_KEYSTORE_PATH=$RUNNER_TEMP/alpha-shift.keystore" >> "$GITHUB_ENV"
       - name: Build APK with stable signature
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon --console=plain --stacktrace assembleDebug
       - name: Verify APK signature
         run: |
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
