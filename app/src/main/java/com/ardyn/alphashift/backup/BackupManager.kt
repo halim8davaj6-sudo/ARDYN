@@ -100,7 +100,7 @@ object BackupManager {
             .put("createdAt", System.currentTimeMillis())
         val data = JSONObject()
         includedPreferences.forEach { name ->
-            val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+            val prefs = com.ardyn.alphashift.SecurePreferences.get(context,name)
             val values = JSONObject()
             prefs.all.forEach { (key, value) ->
                 if (name == "alpha_security" && key in setOf("background_at", "biometric_enabled")) return@forEach
@@ -134,7 +134,7 @@ object BackupManager {
         val data = root.getJSONObject("preferences")
         includedPreferences.forEach { name ->
             val values = data.optJSONObject(name) ?: JSONObject()
-            val editor = context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear()
+            val editor = com.ardyn.alphashift.SecurePreferences.get(context,name).edit().clear()
             val keys = values.keys()
             while (keys.hasNext()) {
                 val key = keys.next()
