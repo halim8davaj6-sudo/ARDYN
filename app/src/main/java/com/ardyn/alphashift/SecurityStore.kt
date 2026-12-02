@@ -107,8 +107,7 @@ object SecurityStore {
         if(!hasPin(context)) return false
         val background=p.getLong("background_at",0L)
         if(background==0L) return false
-        val timeout=p.getInt("timeout_seconds",60)
-        if(timeout<0) return false
+        val timeout=p.getInt("timeout_seconds",60).let { if(it<0) 60 else it }
         return timeout==0 || System.currentTimeMillis()-background >= timeout*1000L
     }
 
