@@ -10,10 +10,7 @@ import org.json.JSONObject
  * disable either one, rename it, or add any number of custom workplaces.
  */
 class WorkplaceRepository(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(
-        "alpha_shift_workplaces",
-        Context.MODE_PRIVATE
-    )
+    private val prefs = com.ardyn.alphashift.SecurePreferences.get(context.applicationContext,"alpha_shift_workplaces")
 
     @Synchronized
     fun getAll(): List<Workplace> {
