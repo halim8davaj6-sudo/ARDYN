@@ -1,0 +1,59 @@
+name: ALPHA Shift - Keystore Migration Diagnostic v2
+
+on:
+  push:
+    branches:
+      - alpha-shift-migration-diagnostic-v2
+
+concurrency:
+  group: alpha-shift-migration-diagnostic-v2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  migration-diagnostic:
+    name: Keystore migration test on Android Test Device
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout diagnostic snapshot
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Confirm diagnostic target
+        run: |
+          echo "Commit: $GITHUB_SHA"
+          echo "Branch: $GITHUB_REF_NAME"
+          echo "Using Google Android Test Device image to isolate emulator boot instability."
+
+      - name: Run Android Keystore migration test
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 25
+        with:
+          api-level: 35
+          target: google_atd
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: gradle --no-daemon --console=plain --stacktrace connectedDebugAndroidTest
+
+      - name: Preserve instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-shift-migration-diagnostic-v2-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
