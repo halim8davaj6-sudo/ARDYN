@@ -62,8 +62,12 @@ class SecurePreferences private constructor(
     }
 
     private fun loadOrMigrate(): MutableMap<String, Any> = synchronized(lock) {
-        if (atomicFile.baseFile.exists()) return@synchronized decrypt(atomicFile.openRead().use { it.readBytes() })
         val legacy = appContext.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)
+        if (atomicFile.baseFile.exists()) {
+            val encryptedValues = decrypt(atomicFile.openRead().use { it.readBytes() })
+            clearLegacyAfterVerifiedMigration(legacy, encryptedValues)
+            return@synchronized encryptedValues
+        }
         val legacyValues = legacy.all
         val unsupportedKeys = legacyValues.filterValues { normalizeValue(it) == null }.keys
         check(unsupportedKeys.isEmpty()) {
@@ -73,8 +77,34 @@ class SecurePreferences private constructor(
             checkNotNull(normalizeValue(value))
         }.toMutableMap()
         persist(oldValues)
-        check(legacy.edit().clear().commit()) { "پاک‌سازی نسخه قدیمی پس از رمزنگاری انجام نشد." }
+        clearLegacyAfterVerifiedMigration(legacy, oldValues)
         oldValues
+    }
+
+    /**
+     * Retry cleanup after an interrupted migration. Never delete legacy data
+     * unless it exactly matches the already-persisted encrypted snapshot.
+     */
+    private fun clearLegacyAfterVerifiedMigration(
+        legacy: SharedPreferences,
+        encryptedValues: Map<String, Any>
+    ) {
+        val legacyValues = legacy.all
+        if (legacyValues.isEmpty()) return
+
+        val unsupportedKeys = legacyValues.filterValues { normalizeValue(it) == null }.keys
+        check(unsupportedKeys.isEmpty()) {
+            "پاک‌سازی نسخه قدیمی متوقف شد؛ نوع داده پشتیبانی‌نشده در کلیدهای: ${unsupportedKeys.joinToString()} . اطلاعات قدیمی حفظ شده‌اند."
+        }
+        val normalizedLegacy = legacyValues.mapValues { (_, value) ->
+            checkNotNull(normalizeValue(value))
+        }
+        check(normalizedLegacy == encryptedValues) {
+            "اطلاعات قدیمی با نسخه رمزنگاری‌شده یکسان نیستند؛ برای جلوگیری از حذف داده، فایل قدیمی حفظ شد."
+        }
+        check(legacy.edit().clear().commit()) {
+            "پاک‌سازی نسخه قدیمی پس از رمزنگاری انجام نشد؛ در اجرای بعدی دوباره تلاش خواهد شد."
+        }
     }
 
     private fun normalizeValue(value: Any?): Any? = when (value) {
