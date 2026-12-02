@@ -77,8 +77,12 @@ class SecurePreferences private constructor(
             checkNotNull(normalizeValue(value))
         }.toMutableMap()
         persist(oldValues)
-        clearLegacyAfterVerifiedMigration(legacy, oldValues)
-        oldValues
+        val persistedValues = decrypt(atomicFile.openRead().use { it.readBytes() })
+        check(persistedValues == oldValues) {
+            "تطبیق نسخه رمزنگاری‌شده پس از ذخیره‌سازی ناموفق بود؛ اطلاعات قدیمی حفظ شدند."
+        }
+        clearLegacyAfterVerifiedMigration(legacy, persistedValues)
+        persistedValues
     }
 
     /**
