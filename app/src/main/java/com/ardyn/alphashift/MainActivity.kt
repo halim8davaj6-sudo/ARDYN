@@ -68,17 +68,17 @@ import com.ardyn.alphashift.shift.ShiftCalculator
 import com.ardyn.alphashift.shift.ShiftConflictType
 import java.util.UUID
 
-private val Navy = Color(0xFF081B30)
-private val Panel = Color(0xFF12324D)
-private val Panel2 = Color(0xFF1B4B68)
-private val Blue = Color(0xFF45C8FF)
-private val Gold = Color(0xFFF4CD83)
-private val White = Color(0xFFF5FAFF)
-private val Muted = Color(0xFFBDD3E5)
-private val Teal = Color(0xFF35E0D0)
-private val Red = Color(0xFFFF788A)
-private val Violet = Color(0xFF6255A8)
-private val scheme = darkColorScheme(primary=Blue, onPrimary=Navy, secondary=Teal, background=Navy, onBackground=White, surface=Panel, onSurface=White, surfaceVariant=Panel2, onSurfaceVariant=Muted)
+private val Navy = Color(0xFFF2F7FF)
+private val Panel = Color(0xFFFFFFFF)
+private val Panel2 = Color(0xFFE7F0FF)
+private val Blue = Color(0xFF2589D8)
+private val Gold = Color(0xFFB78335)
+private val White = Color(0xFF18304B)
+private val Muted = Color(0xFF637C98)
+private val Teal = Color(0xFF16B9B0)
+private val Red = Color(0xFFE65368)
+private val Violet = Color(0xFF7567C8)
+private val scheme = lightColorScheme(primary=Blue, onPrimary=Color.White, secondary=Teal, background=Navy, onBackground=White, surface=Panel, onSurface=White, surfaceVariant=Panel2, onSurfaceVariant=Muted)
 
 private data class ShiftDraft(val date: String, val start: String, val end: String)
 
@@ -248,6 +248,13 @@ private fun AlphaShiftApp() {
 
 @Composable private fun HomePage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit) {
     val today=JalaliDate.today()
+    var liveClock by remember { mutableStateOf(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            liveClock = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+            delay(1000)
+        }
+    }
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
         Text("سلام، خوش آمدی", color=White, fontSize=23.sp, fontWeight=FontWeight.Bold)
         Text("همه برنامه‌های کاری تو، در یک نگاه", color=Muted, fontSize=13.sp)
@@ -256,7 +263,7 @@ private fun AlphaShiftApp() {
                 Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text("امروز • تقویم شمسی", color=Blue, fontSize=12.sp, fontWeight=FontWeight.Bold)
                     Text(today.formatted(), color=White, fontSize=26.sp, fontWeight=FontWeight.Bold)
-                    Text("زمان‌بندی ۲۴ ساعته  |  مدیریت یکپارچه", color=Muted, fontSize=11.sp)
+                    Text("ساعت زنده  $liveClock  •  زمان‌بندی ۲۴ ساعته", color=Muted, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
                 }
                 Surface(shape=CircleShape, color=Blue.copy(.12f)) { Text("◷", Modifier.padding(15.dp), color=Blue, fontSize=29.sp) }
             }
@@ -340,7 +347,12 @@ private fun AlphaShiftApp() {
         WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "کلینیک  •  معاینه  •  مراقبت و پیگیری"
         WorkplaceCategory.CUSTOM -> "ثبت دستی ساعت شروع، پایان و استراحت شیفت"
     }
-    Card(onClick=onClick, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(22.dp), colors=CardDefaults.cardColors(containerColor=Panel), border=BorderStroke(1.dp,accent.copy(.55f))) {
+    val workplaceSurface = when(wp.category) {
+        WorkplaceCategory.EMERGENCY_115 -> Color(0xFFFFF0F1)
+        WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> Color(0xFFEDF8FF)
+        WorkplaceCategory.CUSTOM -> Panel
+    }
+    Card(onClick=onClick, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(22.dp), colors=CardDefaults.cardColors(containerColor=workplaceSurface), border=BorderStroke(1.dp,accent.copy(.55f))) {
         Column(Modifier.padding(17.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Surface(shape=RoundedCornerShape(12.dp), color=accent.copy(.14f)) { Text(when(wp.category) { WorkplaceCategory.EMERGENCY_115 -> "۱۱۵"; WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "✚"; WorkplaceCategory.CUSTOM -> "◆" }, Modifier.padding(horizontal=13.dp, vertical=9.dp), color=accent, fontWeight=FontWeight.Bold) }
@@ -410,7 +422,7 @@ private fun AlphaShiftApp() {
 
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
         OutlinedButton(onClick=onBack, border=BorderStroke(1.dp,accent)) { Text("بازگشت به داشبورد", color=accent) }
-        CardBox(border=accent.copy(.65f), background=if(emergency) Color(0xFF241A25) else Color(0xFF102D32)) {
+        CardBox(border=accent.copy(.65f), background=if(emergency) Color(0xFFFFE5E9) else Color(0xFFE1F4FF)) {
             Text(when(wp.category) { WorkplaceCategory.EMERGENCY_115 -> "●  اورژانس پیش‌بیمارستانی"; WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "✚  درمانگاه و مراقبت"; WorkplaceCategory.CUSTOM -> "◆  محل کار اختصاصی" }, color=accent, fontWeight=FontWeight.Bold, fontSize=12.sp)
             Text(wp.name, color=White, fontSize=24.sp, fontWeight=FontWeight.Bold)
             Text(when(wp.category) { WorkplaceCategory.EMERGENCY_115 -> "محیط عملیاتی، آمبولانس و مراقبت فوری"; WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "فضای کلینیکی، اتاق معاینه و پیگیری بیمار"; WorkplaceCategory.CUSTOM -> "الگوی اختصاصی با زمان‌بندی قابل ورود توسط کاربر" }, color=Muted, fontSize=12.sp)
