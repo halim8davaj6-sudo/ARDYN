@@ -128,7 +128,7 @@ private fun AlphaShiftApp() {
                         Header()
                         if (workplace != null) WorkplacePage(workplace!!, workplaces) { workplace=null; tab=0 }
                         else when(tab) {
-                            0 -> HomePage(workplaces.filter { it.isEnabled }, onOpen={ workplace=it; tab=1 }, onAssistant={tab=2})
+                            0 -> HomePage(workplaces.filter { it.isEnabled }, onOpen={ workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1})
                             1 -> WorkplacesPage(workplaces, onOpen={workplace=it})
                             2 -> AssistantPage(avatar, {avatar=it}, voice, {voice=it}, continuous, {continuous=it})
                             3 -> CalendarPage()
@@ -205,7 +205,7 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun HomePage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit) {
+@Composable private fun HomePage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit) {
     val today=JalaliDate.today()
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
         Text("سلام، خوش آمدی", color=White, fontSize=23.sp, fontWeight=FontWeight.Bold)
@@ -230,6 +230,34 @@ private fun AlphaShiftApp() {
                 Button(onClick=onAssistant, colors=ButtonDefaults.buttonColors(containerColor=Blue), contentPadding=PaddingValues(horizontal=14.dp, vertical=7.dp)) { Text("گفتگو", color=Navy, fontSize=11.sp) }
             }
         }
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            Card(
+                onClick=onCalendar,
+                modifier=Modifier.weight(1f),
+                shape=RoundedCornerShape(17.dp),
+                colors=CardDefaults.cardColors(containerColor=Panel),
+                border=BorderStroke(1.dp, Blue.copy(.35f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text("▦", color=Blue, fontSize=22.sp)
+                    Text("تقویم کاری", color=White, fontSize=13.sp, fontWeight=FontWeight.Bold)
+                    Text("مشاهده و مرور ماهانه", color=Muted, fontSize=10.sp)
+                }
+            }
+            Card(
+                onClick=onWorkplaces,
+                modifier=Modifier.weight(1f),
+                shape=RoundedCornerShape(17.dp),
+                colors=CardDefaults.cardColors(containerColor=Panel),
+                border=BorderStroke(1.dp, Teal.copy(.35f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text("✚", color=Teal, fontSize=22.sp)
+                    Text("مدیریت محل‌ها", color=White, fontSize=13.sp, fontWeight=FontWeight.Bold)
+                    Text("مشاهده محل‌های کاری", color=Muted, fontSize=10.sp)
+                }
+            }
+        }
         Row(verticalAlignment=Alignment.CenterVertically) {
             Text("محل‌های خدمت", color=White, fontSize=18.sp, fontWeight=FontWeight.Bold)
             Spacer(Modifier.weight(1f)); Text("${workplaces.size} محل کاری فعال", color=Gold, fontSize=11.sp)
@@ -242,7 +270,7 @@ private fun AlphaShiftApp() {
             Text("نمای کلی", color=Blue, fontWeight=FontWeight.Bold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
                 MiniMetric(workplaces.size.toString(), "محل کار", Blue)
-                MiniMetric("۱۵", "دقیقه مسیر", Gold)
+                MiniMetric("۲۴", "ساعت", Gold)
                 MiniMetric("شمسی", "تقویم", Teal)
             }
         }
