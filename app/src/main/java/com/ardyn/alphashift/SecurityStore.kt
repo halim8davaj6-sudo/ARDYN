@@ -20,6 +20,7 @@ object SecurityStore {
 
     fun setPin(context: Context, pin: String) {
         require(pin.length==4 && pin.all(Char::isDigit))
+        val hadPin=hasPin(context)
         val salt=ByteArray(16).also { SecureRandom().nextBytes(it) }
         val hash=derive(pin,salt)
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
@@ -29,20 +30,28 @@ object SecurityStore {
             .putInt("failed_unlock_attempts",0)
             .putLong("lockout_until",0L)
             .apply()
-        recordEvent(context,if(hasPin(context)) "PIN_CHANGED" else "PIN_CREATED")
+        recordEvent(context,if(hadPin) "PIN_CHANGED" else "PIN_CREATED")
         BackupScheduler.requestNow(context)
     }
 
     fun verifyPin(context: Context, pin: String): Boolean {
-        if(pin.length!=4 || !pin.all(Char::isDigit)) return false
+        if(pin.length!=4 || !pin.all(Char::isDigit) || isTemporarilyLocked(context)) return false
         val p=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
         val saltText=p.getString("pin_salt",null) ?: return false
         val hashText=p.getString("pin_hash",null) ?: return false
         return try {
             val salt=Base64.decode(saltText,Base64.NO_WRAP)
             val expected=Base64.decode(hashText,Base64.NO_WRAP)
-            MessageDigest.isEqual(expected,derive(pin,salt))
-        } catch (_: Exception) { false }
+            val valid=MessageDigest.isEqual(expected,derive(pin,salt))
+            if(valid) {
+                p.edit().putInt("failed_unlock_attempts",0).putLong("lockout_until",0L).apply()
+                recordEvent(context,"PIN_UNLOCK_SUCCESS")
+            } else registerFailedAttempt(context,"PIN_UNLOCK_FAILED")
+            valid
+        } catch (_: Exception) {
+            registerFailedAttempt(context,"PIN_UNLOCK_ERROR")
+            false
+        }
     }
 
     private fun derive(pin:String,salt:ByteArray):ByteArray {
@@ -68,7 +77,7 @@ object SecurityStore {
     }
 
     fun verifyPattern(context:Context, pattern:List<Int>):Boolean {
-        if(pattern.size<4 || pattern.distinct().size!=pattern.size || pattern.any { it !in 0..8 }) return false
+        if(pattern.size<4 || pattern.distinct().size!=pattern.size || pattern.any { it !in 0..8 } || isTemporarilyLocked(context)) return false
         val p=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
         return try {
             val salt=Base64.decode(p.getString("pattern_salt",null) ?: return false,Base64.NO_WRAP)
