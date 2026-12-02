@@ -51,6 +51,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.LayoutDirection
+import android.icu.util.Calendar as IcuCalendar
+import android.icu.util.TimeZone as IcuTimeZone
+import android.icu.util.ULocale
 import com.ardyn.alphashift.calendar.JalaliDate
 import com.ardyn.alphashift.domain.DefaultWorkplaces
 import com.ardyn.alphashift.domain.WorkplaceRepository
@@ -807,39 +810,122 @@ private fun AlphaShiftApp() {
 }
 
 @Composable private fun CalendarPage() {
+    val context=LocalContext.current
     val today=JalaliDate.today()
+    val shiftRepository=remember(context) { ShiftRepository(context) }
+    val workplaceRepository=remember(context) { WorkplaceRepository(context) }
+    var entries by remember(context) { mutableStateOf(shiftRepository.getAll()) }
+    val workplaces=remember(context) { workplaceRepository.getAll().filter { it.isEnabled } }
     var year by remember { mutableIntStateOf(today.year) }
     var month by remember { mutableIntStateOf(today.month) }
+    var selectedDay by remember { mutableIntStateOf(today.day) }
     val names=listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
     val count=JalaliDate.daysInMonth(year,month)
+    val monthStart=remember(year,month) {
+        IcuCalendar.getInstance(IcuTimeZone.getDefault(), ULocale("fa_IR@calendar=persian")).apply {
+            clear()
+            isLenient=false
+            set(IcuCalendar.YEAR,year)
+            set(IcuCalendar.MONTH,month-1)
+            set(IcuCalendar.DAY_OF_MONTH,1)
+            set(IcuCalendar.HOUR_OF_DAY,12)
+        }
+    }
+    val firstDayOffset=monthStart.get(IcuCalendar.DAY_OF_WEEK)%7
+    val rowCount=(firstDayOffset+count+6)/7
+    val selectedDate="%04d/%02d/%02d".format(Locale.ROOT,year,month,selectedDay)
+    val selectedEntries=entries.filter { it.jalaliDate==selectedDate }
+        .sortedBy { it.start }
+    val workplaceById=workplaces.associateBy { it.id }
+    val entriesByDate=entries.groupBy { it.jalaliDate }
+    fun moveMonth(delta:Int) {
+        val absolute=year*12+(month-1)+delta
+        year=absolute/12
+        month=absolute%12+1
+        selectedDay=1
+    }
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
         PageTitle("تقویم کاری", "تقویم شمسی • نمایش ۲۴ ساعته")
         LiveClockCard()
         CardBox {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Text("‹", Modifier.clickable { if(month==1){month=12;year--}else month-- }.padding(10.dp), color=Blue, fontSize=25.sp)
+                Text("‹", Modifier.clickable { moveMonth(-1) }.padding(10.dp), color=Blue, fontSize=25.sp)
                 Spacer(Modifier.weight(1f))
                 Text("${names[month-1]} $year", color=White, fontSize=18.sp, fontWeight=FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Text("›", Modifier.clickable { if(month==12){month=1;year++}else month++ }.padding(10.dp), color=Blue, fontSize=25.sp)
+                Text("›", Modifier.clickable { moveMonth(1) }.padding(10.dp), color=Blue, fontSize=25.sp)
             }
             val weekdays=listOf("ش","ی","د","س","چ","پ","ج")
             Row(Modifier.fillMaxWidth()) { weekdays.forEach { Text(it, Modifier.weight(1f), color=Gold, textAlign=TextAlign.Center, fontSize=12.sp, fontWeight=FontWeight.Bold) } }
-            for(row in 0 until 5) {
+            for(row in 0 until rowCount) {
                 Row(Modifier.fillMaxWidth()) {
                     for(col in 0..6) {
-                        val day=row*7+col+1
-                        Box(Modifier.weight(1f).padding(2.dp).aspectRatio(1f), contentAlignment=Alignment.Center) {
-                            if(day<=count) Surface(shape=CircleShape, color=if(year==today.year && month==today.month && day==today.day) Blue else Panel2.copy(alpha=.55f)) {
-                                Box(Modifier.fillMaxSize(), contentAlignment=Alignment.Center) { Text(day.toString(), color=if(year==today.year && month==today.month && day==today.day) Navy else White, fontSize=12.sp, fontWeight=FontWeight.SemiBold) }
+                        val day=row*7+col-firstDayOffset+1
+                        Box(Modifier.weight(1f).padding(2.dp).height(48.dp), contentAlignment=Alignment.Center) {
+                            if(day in 1..count) {
+                                val dateKey="%04d/%02d/%02d".format(Locale.ROOT,year,month,day)
+                                val dayEntries=entriesByDate[dateKey].orEmpty()
+                                val isToday=year==today.year && month==today.month && day==today.day
+                                val isSelected=day==selectedDay
+                                Surface(
+                                    modifier=Modifier.size(36.dp).clickable { selectedDay=day },
+                                    shape=CircleShape,
+                                    color=when { isSelected -> Blue; isToday -> Blue.copy(alpha=.24f); else -> Panel2.copy(alpha=.55f) },
+                                    border=if(isSelected) BorderStroke(1.dp,Teal) else null
+                                ) {
+                                    Box(contentAlignment=Alignment.Center) {
+                                        Text(day.toString(), color=if(isSelected) Navy else White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
+                                    }
+                                }
+                                if(dayEntries.isNotEmpty()) {
+                                    Row(Modifier.align(Alignment.BottomCenter).padding(bottom=1.dp), horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+                                        dayEntries.take(3).forEach { entry ->
+                                            val workplace=workplaceById[entry.workplaceId]
+                                            val dotColor=if(workplace?.category==WorkplaceCategory.EMERGENCY_115) Red else Teal
+                                            Box(Modifier.size(5.dp).background(dotColor,CircleShape))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-            Text("رنگ‌بندی شیفت‌های دو محل کار پس از فعال‌شدن ثبت برنامه نمایش داده می‌شود.", color=Muted, fontSize=10.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(14.dp), verticalAlignment=Alignment.CenterVertically) {
+                Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.size(7.dp).background(Red,CircleShape)); Text("اورژانس ۱۱۵",color=Muted,fontSize=9.sp)
+                }
+                Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.size(7.dp).background(Teal,CircleShape)); Text("درمانگاه / سایر",color=Muted,fontSize=9.sp)
+                }
+            }
         }
-        CardBox { Text("نمای برنامه", color=Blue, fontWeight=FontWeight.Bold); Text("تقویم پایه شمسی آماده است؛ رویدادها و شیفت‌ها در مرحله اتصال به داده‌های واقعی قرار می‌گیرند.", color=Muted, fontSize=11.sp) }
+        CardBox {
+            Text("برنامهٔ ${selectedDay} ${names[month-1]}", color=Blue, fontWeight=FontWeight.Bold)
+            if(selectedEntries.isEmpty()) {
+                Text("برای این روز شیفتی ثبت نشده است.", color=Muted, fontSize=11.sp)
+            } else {
+                selectedEntries.forEach { entry ->
+                    val workplace=workplaceById[entry.workplaceId]
+                    val nonWorking=entry.code==ShiftCode.OFF || entry.code==ShiftCode.H || entry.code==ShiftCode.S
+                    Divider(color=Panel2)
+                    Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Text("${workplace?.name ?: "محل کار"}  •  ${entry.code.name}",color=White,fontWeight=FontWeight.Bold,fontSize=12.sp)
+                        Text(
+                            if(nonWorking) "غیرکاری / مرخصی" else "${entry.start} تا ${entry.end}",
+                            color=if(workplace?.category==WorkplaceCategory.EMERGENCY_115) Red else Teal,
+                            fontSize=12.sp
+                        )
+                        if(!nonWorking && entry.end<=entry.start) {
+                            Text("پایان در روز بعد • ${entry.end} فردا • ${ShiftCalculator.duration(entry).netMinutes/60} ساعت پیوسته",color=Gold,fontSize=10.sp)
+                        } else if(!nonWorking) {
+                            Text("مدت کار: ${ShiftCalculator.duration(entry).netMinutes/60.0} ساعت",color=Muted,fontSize=10.sp)
+                        }
+                    }
+                }
+            }
+            TextButton(onClick={ entries=shiftRepository.getAll() }) { Text("به‌روزرسانی برنامه",color=Blue) }
+        }
     }
 }
 
