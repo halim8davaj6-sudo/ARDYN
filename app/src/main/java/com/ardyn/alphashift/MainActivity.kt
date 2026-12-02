@@ -386,6 +386,7 @@ private fun AlphaShiftApp() {
     var draftStart by remember(wp.id) { mutableStateOf("19:30") }
     var draftEnd by remember(wp.id) { mutableStateOf("07:30") }
     var draftSourceText by remember(wp.id) { mutableStateOf("") }
+    var typedShiftText by remember(wp.id) { mutableStateOf("") }
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             runCatching { InputImage.fromFilePath(context, uri) }
@@ -446,6 +447,30 @@ private fun AlphaShiftApp() {
                 ) { Text("ثبت با صدا", color=accent, fontSize=11.sp) }
             }
             Text("اطلاعات استخراج‌شده پیش از ذخیره قابل بازبینی و اصلاح است. تشخیص متن فارسی در عکس ممکن است کامل نباشد.", color=Muted, fontSize=10.sp)
+            OutlinedTextField(
+                value=typedShiftText,
+                onValueChange={ typedShiftText=it; message="" },
+                label={ Text("ثبت تایپی شیفت (فارسی یا انگلیسی)") },
+                placeholder={ Text("مثلاً ۱۴۰۵/۰۹/۱۲ شیفت شب ۱۹:۳۰ تا ۰۷:۳۰") },
+                modifier=Modifier.fillMaxWidth(),
+                minLines=2
+            )
+            OutlinedButton(
+                onClick={
+                    val parsed=parseShiftDraft(typedShiftText, selectedDate)
+                    if(parsed==null) {
+                        message="متن را به شکل تاریخ (اختیاری) و دو ساعت شروع و پایان وارد کن."
+                    } else {
+                        draftDate=parsed.date
+                        draftStart=parsed.start
+                        draftEnd=parsed.end
+                        draftSourceText=typedShiftText
+                        showDraftDialog=true
+                    }
+                },
+                enabled=typedShiftText.isNotBlank(),
+                modifier=Modifier.fillMaxWidth()
+            ) { Text("بررسی متن و آماده‌سازی شیفت", color=accent) }
             OutlinedTextField(
                 value=selectedDate,
                 onValueChange={ selectedDate=it; message="" },
@@ -618,11 +643,14 @@ private fun AlphaShiftApp() {
                     val date = normalizeDigits(draftDate).replace('-', '/')
                     val start = normalizeDigits(draftStart)
                     val end = normalizeDigits(draftEnd)
-                    val code = templates.firstOrNull { it.start == start && it.end == end }?.code
+                    val matchedTemplate = templates.firstOrNull { it.start == start && it.end == end }
+                    val code = matchedTemplate?.code
                         ?: if (wp.category == WorkplaceCategory.CUSTOM) ShiftCode.D else selectedCode
+                    val breakMinutes = matchedTemplate?.breakMinutes
+                        ?: if (wp.category == WorkplaceCategory.CUSTOM) customBreak.toIntOrNull() ?: 0 else 0
                     val entry = com.ardyn.alphashift.domain.ShiftEntry(
                         id=UUID.randomUUID().toString(), workplaceId=wp.id, jalaliDate=date,
-                        code=code, start=start, end=end, breakMinutes=0
+                        code=code, start=start, end=end, breakMinutes=breakMinutes
                     )
                     ShiftCalculator.duration(entry)
                     repository.upsert(entry)
