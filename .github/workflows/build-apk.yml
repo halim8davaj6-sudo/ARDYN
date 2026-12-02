@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       ALPHA_SHIFT_KEYSTORE_BASE64: ${{ secrets.ALPHA_SHIFT_KEYSTORE_BASE64 }}
       ALPHA_SHIFT_STORE_PASSWORD: ${{ secrets.ALPHA_SHIFT_STORE_PASSWORD }}
@@ -28,6 +28,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+      - name: Run JVM unit tests
+        run: gradle --no-daemon --console=plain testDebugUnitTest
+      - name: Run Android Keystore migration test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: gradle --no-daemon --console=plain connectedDebugAndroidTest
       - name: Prepare stable ALPHA Shift signing key
         shell: bash
         run: |
