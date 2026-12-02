@@ -64,9 +64,14 @@ class SecurePreferences private constructor(
     private fun loadOrMigrate(): MutableMap<String, Any> = synchronized(lock) {
         if (atomicFile.baseFile.exists()) return@synchronized decrypt(atomicFile.openRead().use { it.readBytes() })
         val legacy = appContext.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)
-        val oldValues = legacy.all.mapNotNull { (key, value) ->
-            normalizeValue(value)?.let { key to it }
-        }.toMap().toMutableMap()
+        val legacyValues = legacy.all
+        val unsupportedKeys = legacyValues.filterValues { normalizeValue(it) == null }.keys
+        check(unsupportedKeys.isEmpty()) {
+            "مهاجرت امن متوقف شد؛ نوع داده پشتیبانی‌نشده در کلیدهای: ${unsupportedKeys.joinToString()} . اطلاعات قدیمی حفظ شده‌اند."
+        }
+        val oldValues = legacyValues.mapValues { (_, value) ->
+            checkNotNull(normalizeValue(value))
+        }.toMutableMap()
         persist(oldValues)
         check(legacy.edit().clear().commit()) { "پاک‌سازی نسخه قدیمی پس از رمزنگاری انجام نشد." }
         oldValues
