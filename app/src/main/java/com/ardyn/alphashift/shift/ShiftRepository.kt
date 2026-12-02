@@ -13,10 +13,7 @@ import org.json.JSONObject
  */
 class ShiftRepository(context: Context) {
     private val preferencesContext = context.applicationContext
-    private val preferences = preferencesContext.getSharedPreferences(
-        PREFERENCES_NAME,
-        Context.MODE_PRIVATE
-    )
+    private val preferences = com.ardyn.alphashift.SecurePreferences.get(preferencesContext,PREFERENCES_NAME)
 
     fun getAll(): List<ShiftEntry> {
         val raw = preferences.getString(KEY_ENTRIES, null) ?: return emptyList()
