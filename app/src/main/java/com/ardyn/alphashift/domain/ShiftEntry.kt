@@ -22,7 +22,7 @@ data class ShiftEntry(
     }
 
     fun durationMinutes(): Int {
-        if (code == ShiftCode.OFF) return 0
+        if (code == ShiftCode.OFF || code == ShiftCode.H || code == ShiftCode.S) return 0
         fun parseTime(value: String): Int {
             require(value.matches(Regex("""(?:[01]\d|2[0-3]):[0-5]\d"""))) {
                 "Time must use HH:mm."
