@@ -1753,3 +1753,51 @@ private fun AlphaShiftApp() {
         )
     }
 }
+
+// Restored shared dashboard components required by the 0.6.1 screens.
+@Composable private fun RobotAvatar(size: Dp) {
+    Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        // Cyan headset band and side ear-cups frame the compact robotic head.
+        drawRoundRect(Color(0xFF20D7D0), Offset(w*.235f,h*.055f), Size(w*.53f,h*.20f), CornerRadius(w*.10f))
+        drawRoundRect(Color(0xFF102E52), Offset(w*.275f,h*.085f), Size(w*.45f,h*.15f), CornerRadius(w*.075f))
+        drawRoundRect(Color(0xFF9CB8C9), Offset(w*.08f,h*.20f), Size(w*.84f,h*.68f), CornerRadius(w*.22f))
+        drawRoundRect(Color(0xFFF1F7FA), Offset(w*.13f,h*.13f), Size(w*.74f,h*.73f), CornerRadius(w*.22f))
+        drawRoundRect(Color(0xFF6E91A7), Offset(w*.20f,h*.29f), Size(w*.60f,h*.42f), CornerRadius(w*.15f))
+        drawRoundRect(Color(0xFF092B49), Offset(w*.22f,h*.31f), Size(w*.56f,h*.37f), CornerRadius(w*.13f))
+        // Soft luminous eyes.
+        drawCircle(Color(0xFF35E0D0).copy(alpha=.22f), w*.105f, Offset(w*.37f,h*.48f))
+        drawCircle(Color(0xFF35E0D0).copy(alpha=.22f), w*.63f, Offset(w*.48f,h*.48f))
+        drawCircle(Color(0xFF72F8EC), w*.055f, Offset(w*.37f,h*.48f))
+        drawCircle(Color(0xFF72F8EC), w*.055f, Offset(w*.63f,h*.48f))
+        // Tiny ambulance emblem on the forehead: white rescue van, blue windshield, red medical cross and wheels.
+        drawRoundRect(Color(0xFFEAF6FC), Offset(w*.365f,h*.155f), Size(w*.27f,h*.105f), CornerRadius(w*.025f))
+        drawRoundRect(Color(0xFF45C8FF), Offset(w*.535f,h*.17f), Size(w*.075f,h*.045f), CornerRadius(w*.012f))
+        drawRoundRect(Color(0xFFFF667A), Offset(w*.425f,h*.18f), Size(w*.075f,h*.018f), CornerRadius(w*.008f))
+        drawRoundRect(Color(0xFFFF667A), Offset(w*.453f,h*.151f), Size(w*.018f,h*.075f), CornerRadius(w*.008f))
+        drawCircle(Color(0xFF18344B), w*.022f, Offset(w*.425f,h*.265f))
+        drawCircle(Color(0xFF18344B), w*.022f, Offset(w*.575f,h*.265f))
+        drawCircle(Color(0xFF9CC7D9), w*.009f, Offset(w*.425f,h*.265f))
+        drawCircle(Color(0xFF9CC7D9), w*.009f, Offset(w*.575f,h*.265f))
+        // Side modules and lower silver jaw.
+        drawRoundRect(Color(0xFF20D7D0), Offset(w*.035f,h*.34f), Size(w*.13f,h*.29f), CornerRadius(w*.055f))
+        drawRoundRect(Color(0xFF20D7D0), Offset(w*.835f,h*.34f), Size(w*.13f,h*.29f), CornerRadius(w*.055f))
+        drawRoundRect(Color(0xFF183654), Offset(w*.055f,h*.37f), Size(w*.09f,h*.23f), CornerRadius(w*.04f))
+        drawRoundRect(Color(0xFF183654), Offset(w*.855f,h*.37f), Size(w*.09f,h*.23f), CornerRadius(w*.04f))
+        drawRoundRect(Color(0xFFB9CBD5), Offset(w*.32f,h*.73f), Size(w*.36f,h*.055f), CornerRadius(w*.025f))
+        drawCircle(Color(0xFF45C8FF), w*.018f, Offset(w*.5f,h*.81f))
+    }
+}
+
+@Composable private fun ChoiceCard(title:String, selected:String, options:List<String>, onSelect:(String)->Unit) {
+    CardBox {
+        Text(title, color=White, fontWeight=FontWeight.Bold)
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            options.forEach { option ->
+                FilterChip(selected==option, onClick={onSelect(option)}, label={Text(option)}, colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Blue.copy(.22f), selectedLabelColor=White))
+            }
+        }
+    }
+}
+
