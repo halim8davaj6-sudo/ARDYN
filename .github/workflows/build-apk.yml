@@ -34,7 +34,11 @@ jobs:
         shell: bash
         run: |
           set -u
-          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$sdk" ]; then
+            echo "::error::ANDROID_SDK_ROOT/ANDROID_HOME is not set."
+            exit 1
+          fi
           sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$sdkmanager" ]; then
             sdkmanager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager -perm -u+x 2>/dev/null | sort | tail -n 1)"
