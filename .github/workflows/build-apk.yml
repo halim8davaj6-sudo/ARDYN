@@ -28,8 +28,26 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Run JVM unit tests
-        run: gradle --no-daemon --console=plain testDebugUnitTest
+      - name: Run JVM unit tests with dependency retry
+        shell: bash
+        run: |
+          set -u
+          for attempt in 1 2 3; do
+            echo "Running JVM unit tests (attempt $attempt/3)"
+            if gradle --no-daemon --console=plain testDebugUnitTest; then
+              echo "JVM unit tests passed."
+              exit 0
+            fi
+            status=$?
+            echo "::warning::Gradle test attempt $attempt failed with exit code $status."
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 20))
+              echo "Waiting ${delay}s before retrying dependency resolution."
+              sleep "$delay"
+            fi
+          done
+          echo "::error::JVM unit tests failed after 3 attempts."
+          exit 1
       - name: Pre-install Android 35 system image with retries
         shell: bash
         run: |
