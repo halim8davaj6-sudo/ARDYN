@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
+      ANDROID_I_WANT_MY_TCG: 'yes'
       ALPHA_SHIFT_KEYSTORE_BASE64: ${{ secrets.ALPHA_SHIFT_KEYSTORE_BASE64 }}
       ALPHA_SHIFT_STORE_PASSWORD: ${{ secrets.ALPHA_SHIFT_STORE_PASSWORD }}
     steps:
