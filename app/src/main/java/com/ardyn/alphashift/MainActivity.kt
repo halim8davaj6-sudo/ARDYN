@@ -1095,12 +1095,12 @@ private fun AlphaShiftApp() {
             Text(response,color=Muted,fontSize=11.sp)
         }
         ChoiceCard("ظاهر دستیار", avatar, listOf("مرد","زن"), setAvatar)
-        ChoiceCard("صدای دستیار", voice, listOf("مرد","زن"), setVoice)
+        ChoiceCard("صدای ترجیحی دستیار (پخش صوتی در مرحله بعد)", voice, listOf("مرد","زن"), setVoice)
         CardBox {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("حالت مکالمه پیوسته", color=White, fontWeight=FontWeight.Bold)
-                    Text("تنظیم این گزینه ذخیره می‌شود؛ شنود پس‌زمینه و بیدارباش هنوز فعال نیست.", color=Muted, fontSize=10.sp)
+                    Text("این گزینه فعلاً حالت آزمایشی دارد؛ شنود پس‌زمینه و بیدارباش هنوز فعال نیست.", color=Muted, fontSize=10.sp)
                 }
                 Switch(checked=continuous, onCheckedChange=setContinuous)
             }
