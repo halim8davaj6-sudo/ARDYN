@@ -352,8 +352,7 @@ private fun AlphaShiftApp() {
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
         CardBox(
             border=Teal.copy(.65f),
-            background=Brush.verticalGradient(listOf(Color(0xFF123A68), Color(0xFF101F43)))
-                .let { Panel }
+            background=Color(0xFF102E52)
         ) {
             Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -876,7 +875,9 @@ private fun AlphaShiftApp() {
     Canvas(Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        // Compact white/silver robotic head with an ocean-blue display face.
+        // Cyan headset band and side ear-cups frame the compact robotic head.
+        drawRoundRect(Color(0xFF20D7D0), Offset(w*.235f,h*.055f), Size(w*.53f,h*.20f), CornerRadius(w*.10f))
+        drawRoundRect(Color(0xFF102E52), Offset(w*.275f,h*.085f), Size(w*.45f,h*.15f), CornerRadius(w*.075f))
         drawRoundRect(Color(0xFF9CB8C9), Offset(w*.08f,h*.20f), Size(w*.84f,h*.68f), CornerRadius(w*.22f))
         drawRoundRect(Color(0xFFF1F7FA), Offset(w*.13f,h*.13f), Size(w*.74f,h*.73f), CornerRadius(w*.22f))
         drawRoundRect(Color(0xFF6E91A7), Offset(w*.20f,h*.29f), Size(w*.60f,h*.42f), CornerRadius(w*.15f))
@@ -896,8 +897,10 @@ private fun AlphaShiftApp() {
         drawCircle(Color(0xFF9CC7D9), w*.009f, Offset(w*.425f,h*.265f))
         drawCircle(Color(0xFF9CC7D9), w*.009f, Offset(w*.575f,h*.265f))
         // Side modules and lower silver jaw.
-        drawRoundRect(Color(0xFFB8CDD8), Offset(w*.035f,h*.36f), Size(w*.12f,h*.25f), CornerRadius(w*.05f))
-        drawRoundRect(Color(0xFFB8CDD8), Offset(w*.845f,h*.36f), Size(w*.12f,h*.25f), CornerRadius(w*.05f))
+        drawRoundRect(Color(0xFF20D7D0), Offset(w*.035f,h*.34f), Size(w*.13f,h*.29f), CornerRadius(w*.055f))
+        drawRoundRect(Color(0xFF20D7D0), Offset(w*.835f,h*.34f), Size(w*.13f,h*.29f), CornerRadius(w*.055f))
+        drawRoundRect(Color(0xFF183654), Offset(w*.055f,h*.37f), Size(w*.09f,h*.23f), CornerRadius(w*.04f))
+        drawRoundRect(Color(0xFF183654), Offset(w*.855f,h*.37f), Size(w*.09f,h*.23f), CornerRadius(w*.04f))
         drawRoundRect(Color(0xFFB9CBD5), Offset(w*.32f,h*.73f), Size(w*.36f,h*.055f), CornerRadius(w*.025f))
         drawCircle(Color(0xFF45C8FF), w*.018f, Offset(w*.5f,h*.81f))
     }
