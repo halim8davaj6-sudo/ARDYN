@@ -62,6 +62,20 @@ jobs:
           echo "Created AVD at $ANDROID_AVD_HOME/alpha-ci-avd.ini"
           "$SDK/emulator/emulator" -list-avds
 
+      - name: Enable KVM access for Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::This runner does not expose /dev/kvm; x86_64 Android emulator cannot start without hardware acceleration."
+            exit 1
+          fi
+          sudo chmod 666 /dev/kvm
+          ls -l /dev/kvm
+          test -r /dev/kvm
+          test -w /dev/kvm
+          echo "KVM device is readable and writable for the emulator process."
+
       - name: Boot emulator and run Android Keystore migration tests
         shell: bash
         timeout-minutes: 25
