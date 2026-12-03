@@ -341,89 +341,126 @@ private fun AlphaShiftApp() {
 }
 
 @Composable private fun HomePage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit) {
+    val context=LocalContext.current
     val today=JalaliDate.today()
+    val todayText=today.formatted()
     var liveClock by remember { mutableStateOf(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))) }
     LaunchedEffect(Unit) {
         while (true) {
-            liveClock = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+            liveClock=java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
             delay(1000)
         }
     }
-    val emergency=workplaces.firstOrNull { it.category==WorkplaceCategory.EMERGENCY_115 }
-    val clinic=workplaces.firstOrNull { it.category==WorkplaceCategory.SOCIAL_SECURITY_CLINIC }
-    Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
-        // Hero panel: redesigned from the approved futuristic dashboard reference.
+    val active=workplaces.filter { it.isEnabled }
+    val emergency=active.firstOrNull { it.category==WorkplaceCategory.EMERGENCY_115 }
+    val clinic=active.firstOrNull { it.category==WorkplaceCategory.SOCIAL_SECURITY_CLINIC }
+    val entries=ShiftRepository(context).getAll().filter { e -> active.any { it.id==e.workplaceId } }
+    val todayEntries=entries.filter { it.jalaliDate==todayText }.sortedBy { it.start }
+    val monthPrefix=todayText.substringBeforeLast("/")
+    val monthEntries=entries.filter { it.jalaliDate.startsWith(monthPrefix+"/") }
+    val monthMinutes=monthEntries.sumOf { runCatching { it.durationMinutes() }.getOrDefault(0) }
+    val nextEntry=entries.filter { it.jalaliDate>=todayText }.minByOrNull { it.jalaliDate+it.start }
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
         CardBox(border=Teal.copy(.72f), background=Color(0xFF102E52)) {
-            Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    Text("سلام، خوش آمدی", color=White, fontSize=21.sp, fontWeight=FontWeight.Bold)
-                    Text("من آلفا هستم؛ همراه هوشمند شیفت‌های تو", color=Muted, fontSize=11.sp)
+                    Text("سلام، خوش آمدی", color=White, fontSize=20.sp, fontWeight=FontWeight.Bold)
+                    Text("من آلفا هستم؛ همراه هوشمند شیفت‌های تو", color=Muted, fontSize=10.sp)
                     Surface(shape=RoundedCornerShape(50), color=Teal.copy(.15f), border=BorderStroke(1.dp,Teal.copy(.5f))) {
-                        Text("●  آماده همراهی", Modifier.padding(horizontal=11.dp, vertical=6.dp), color=Teal, fontSize=10.sp, fontWeight=FontWeight.Bold)
+                        Text("●  آماده همراهی", Modifier.padding(horizontal=10.dp, vertical=5.dp), color=Teal, fontSize=9.sp, fontWeight=FontWeight.Bold)
                     }
-                    Text("امروز  ${today.formatted()}", color=Gold, fontSize=11.sp, fontWeight=FontWeight.SemiBold)
+                    Text("امروز  "+todayText, color=Gold, fontSize=11.sp, fontWeight=FontWeight.SemiBold)
                 }
-                Box(Modifier.size(112.dp).background(Brush.radialGradient(listOf(Teal.copy(.28f),Blue.copy(.16f),Violet.copy(.10f),Color.Transparent)),CircleShape), contentAlignment=Alignment.Center) {
-                    RobotAvatar(94.dp)
-                }
+                Box(Modifier.size(104.dp).background(Brush.radialGradient(listOf(Teal.copy(.28f),Blue.copy(.16f),Violet.copy(.10f),Color.Transparent)),CircleShape), contentAlignment=Alignment.Center) { RobotAvatar(88.dp) }
             }
         }
-        // Live date and time strip.
         CardBox(border=Blue.copy(.55f), background=Color(0xFF102642)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                    Text("ساعت و تقویم زنده", color=Teal, fontSize=11.sp, fontWeight=FontWeight.Bold)
+                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text("امروز در یک نگاه", color=Teal, fontSize=11.sp, fontWeight=FontWeight.Bold)
                     Text(liveClock, color=White, fontSize=29.sp, fontWeight=FontWeight.Black, letterSpacing=2.sp)
-                    Text("تقویم شمسی  •  نمایش ۲۴ ساعته", color=Muted, fontSize=10.sp)
+                    Text("تقویم شمسی  •  ساعت ۲۴ ساعته", color=Muted, fontSize=9.sp)
                 }
-                Surface(shape=RoundedCornerShape(16.dp), color=Blue.copy(.16f), border=BorderStroke(1.dp,Blue.copy(.35f))) {
-                    Column(Modifier.padding(horizontal=14.dp, vertical=10.dp), horizontalAlignment=Alignment.CenterHorizontally) {
+                Surface(shape=RoundedCornerShape(15.dp), color=Blue.copy(.16f), border=BorderStroke(1.dp,Blue.copy(.35f))) {
+                    Column(Modifier.padding(horizontal=16.dp, vertical=8.dp), horizontalAlignment=Alignment.CenterHorizontally) {
                         Text(today.day.toString(), color=White, fontSize=25.sp, fontWeight=FontWeight.Bold)
                         Text("روز ماه", color=Muted, fontSize=9.sp)
                     }
                 }
             }
         }
-        // Assistant entry point is a real navigation action.
-        Card(onClick=onAssistant, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(19.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF172B50)), border=BorderStroke(1.dp,Violet.copy(.65f))) {
-            Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(11.dp)) {
-                Box(Modifier.size(43.dp).background(Violet.copy(.18f),CircleShape),contentAlignment=Alignment.Center) { Text("α",color=Violet,fontSize=27.sp,fontWeight=FontWeight.Bold) }
+        Card(onClick=onAssistant, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF172B50)), border=BorderStroke(1.dp,Violet.copy(.65f))) {
+            Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(42.dp).background(Violet.copy(.18f),CircleShape),contentAlignment=Alignment.Center) { Text("α",color=Violet,fontSize=26.sp,fontWeight=FontWeight.Bold) }
                 Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                    Text("دستیار هوشمند ALPHA", color=White, fontSize=14.sp, fontWeight=FontWeight.Bold)
-                    Text("ثبت سریع، پرسش و مدیریت برنامه", color=Muted, fontSize=10.sp)
+                    Text("دستیار هوشمند ALPHA", color=White, fontSize=13.sp, fontWeight=FontWeight.Bold)
+                    Text("ثبت سریع شیفت، پرسش و مدیریت برنامه", color=Muted, fontSize=9.sp)
                 }
-                Text("ورود  ‹", color=Teal, fontSize=11.sp, fontWeight=FontWeight.Bold)
+                Text("ورود  ‹", color=Teal, fontSize=10.sp, fontWeight=FontWeight.Bold)
             }
         }
-        // Workplaces summary, linked to the existing workplace pages.
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("محل‌های خدمت من", color=White, fontSize=16.sp, fontWeight=FontWeight.Bold)
+            Text("محل‌های خدمت من", color=White, fontSize=15.sp, fontWeight=FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Text("${workplaces.size} محل فعال", color=Gold, fontSize=10.sp)
+            Text(active.size.toString()+" محل فعال", color=Gold, fontSize=9.sp)
         }
-        Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-            HomeWorkplaceCard("اورژانس ۱۱۵", "پایگاه عملیاتی", emergency!=null, Red, Modifier.weight(1f)) {
-                if(emergency!=null) onOpen(emergency) else onWorkplaces()
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            HomeWorkplaceCard("اورژانس ۱۱۵", "پایگاه عملیاتی", emergency!=null, Red, Modifier.weight(1f)) { if(emergency!=null) onOpen(emergency) else onWorkplaces() }
+            HomeWorkplaceCard("درمانگاه", "تأمین اجتماعی", clinic!=null, Teal, Modifier.weight(1f)) { if(clinic!=null) onOpen(clinic) else onWorkplaces() }
+        }
+        CardBox(border=Teal.copy(.42f)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("برنامه امروز", color=Teal, fontSize=14.sp, fontWeight=FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text(todayEntries.size.toString()+" شیفت ثبت‌شده", color=Muted, fontSize=9.sp)
             }
-            HomeWorkplaceCard("درمانگاه", "تأمین اجتماعی", clinic!=null, Teal, Modifier.weight(1f)) {
-                if(clinic!=null) onOpen(clinic) else onWorkplaces()
+            if(todayEntries.isEmpty()) {
+                Text("برای امروز شیفتی ثبت نشده است.", color=Muted, fontSize=11.sp)
+                TextButton(onClick=onCalendar) { Text("رفتن به تقویم و ثبت برنامه  ←", color=Teal) }
+            } else todayEntries.forEach { entry ->
+                val place=active.firstOrNull { it.id==entry.workplaceId }?.name ?: "محل کار"
+                Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                        Text(place+"  •  "+entry.code.name, color=White, fontSize=11.sp, fontWeight=FontWeight.Bold)
+                        Text(entry.start+" تا "+entry.end, color=Muted, fontSize=10.sp)
+                    }
+                    Text("ثبت‌شده", color=Teal, fontSize=9.sp)
+                }
             }
         }
-        // Main shortcuts retain only implemented destinations.
-        Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+        CardBox(border=Violet.copy(.48f)) {
+            Text("گزارش ساعات کاری این ماه", color=Violet, fontSize=13.sp, fontWeight=FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceAround) {
+                MiniMetric((monthMinutes/60).toString(),"ساعت",Teal)
+                MiniMetric((monthMinutes%60).toString(),"دقیقه",Blue)
+                MiniMetric(monthEntries.size.toString(),"ثبت شیفت",Gold)
+            }
+            Text("بر اساس شیفت‌های ذخیره‌شده؛ شیفت‌های ثبت‌نشده در این گزارش نیستند.", color=Muted, fontSize=9.sp)
+        }
+        Card(onClick=onWorkplaces, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF102642)), border=BorderStroke(1.dp,Blue.copy(.42f))) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                Text("⌖", color=Blue, fontSize=27.sp, fontWeight=FontWeight.Bold)
+                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text("مسیر و رفت‌وآمد", color=White, fontSize=12.sp, fontWeight=FontWeight.Bold)
+                    Text("تنظیم مبدأ، مقصد و مسیرهای کاری در مدیریت محل‌ها", color=Muted, fontSize=9.sp)
+                }
+                Text("تنظیم  ‹", color=Teal, fontSize=10.sp)
+            }
+        }
+        CardBox(border=Gold.copy(.38f)) {
+            Text("شیفت پیشِ رو", color=Gold, fontSize=12.sp, fontWeight=FontWeight.Bold)
+            if(nextEntry==null) Text("هنوز شیفت آینده‌ای ثبت نشده است.", color=Muted, fontSize=10.sp)
+            else {
+                val place=active.firstOrNull { it.id==nextEntry.workplaceId }?.name ?: "محل کار"
+                Text(place+"  •  "+nextEntry.jalaliDate, color=White, fontSize=11.sp, fontWeight=FontWeight.Bold)
+                Text(nextEntry.code.name+"  |  "+nextEntry.start+" تا "+nextEntry.end, color=Muted, fontSize=10.sp)
+            }
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             HomeShortcut("تقویم شیفت‌ها","مشاهده و ثبت برنامه","▦",Blue,Modifier.weight(1f),onCalendar)
             HomeShortcut("مدیریت محل‌ها","تنظیم محل‌های خدمت","✚",Teal,Modifier.weight(1f),onWorkplaces)
         }
-        // Qabus Tower identity banner: native vector-like drawing, not a static placeholder.
         QabusTowerBanner()
-        CardBox(border=Violet.copy(.38f)) {
-            Text("نمای کلی داشبورد", color=Teal, fontWeight=FontWeight.Bold, fontSize=13.sp)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceAround) {
-                MiniMetric(workplaces.size.toString(),"محل کار",Blue)
-                MiniMetric("شمسی","تقویم",Teal)
-                MiniMetric("۲۴","ساعت",Gold)
-            }
-        }
     }
 }
 
