@@ -189,7 +189,7 @@ private fun AlphaShiftApp() {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Surface(Modifier.fillMaxSize(), color=Navy) {
                 Column(Modifier.fillMaxSize()) {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=12.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f).fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF0A2344), Color(0xFF091A35), Color(0xFF101A3A)))).verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=12.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
                         Header()
                         if (workplace != null || tab != 0) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -490,32 +490,76 @@ private fun AlphaShiftApp() {
 }
 
 @Composable private fun QabusTowerBanner() {
-    CardBox(border=Gold.copy(.55f), background=Color(0xFF102642)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                Text("ALPHA  •  همراه همیشگی تو", color=Gold, fontSize=10.sp, fontWeight=FontWeight.Bold)
-                Text("از گنبدکاووس، تا تمام لحظه‌های زندگی", color=White, fontSize=12.sp, fontWeight=FontWeight.Bold)
-                Text("هوشمندانه برنامه‌ریزی کن؛ با آرامش پیش برو", color=Muted, fontSize=9.sp)
-            }
-            Canvas(Modifier.width(90.dp).height(112.dp)) {
-                val cx=size.width/2f
-                val base=size.height*.91f
-                val towerColor=Color(0xFFE7B86E)
-                val dark=Color(0xFF8C6238)
-                drawRoundRect(dark,Offset(cx-size.width*.25f,base-size.height*.66f),Size(size.width*.50f,size.height*.66f),CornerRadius(size.width*.04f))
-                // Tapered brick tower silhouette and stepped crown.
-                for(i in 0..7) {
-                    val y=base-size.height*(.66f-i*.073f)
-                    val half=size.width*(.25f-i*.012f)
-                    drawLine(towerColor,Offset(cx-half,y),Offset(cx+half,y),strokeWidth=2.dp.toPx())
+    Card(
+        modifier=Modifier.fillMaxWidth(),
+        shape=RoundedCornerShape(22.dp),
+        colors=CardDefaults.cardColors(containerColor=Color(0xFF0D2542)),
+        border=BorderStroke(1.dp,Teal.copy(.28f)),
+        elevation=CardDefaults.cardElevation(defaultElevation=7.dp)
+    ) {
+        Box(
+            Modifier.fillMaxWidth()
+                .background(Brush.horizontalGradient(listOf(Color(0xFF102E50), Color(0xFF101E3B), Color(0xFF171D43))))
+                .padding(start=17.dp, end=12.dp, top=13.dp, bottom=12.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text("ALPHA  /  همراه هوشمند تو", color=Teal, fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=1.sp)
+                    Text("ریشه در گنبدکاووس؛ همراه در مسیر پیشرفت", color=White, fontSize=12.sp, fontWeight=FontWeight.Bold)
+                    Text("هوشمندانه برنامه‌ریزی کن؛ با آرامش پیش برو", color=Muted, fontSize=9.sp)
                 }
-                drawRoundRect(towerColor,Offset(cx-size.width*.19f,base-size.height*.78f),Size(size.width*.38f,size.height*.12f),CornerRadius(3.dp.toPx()))
-                drawRoundRect(dark,Offset(cx-size.width*.12f,base-size.height*.88f),Size(size.width*.24f,size.height*.10f),CornerRadius(3.dp.toPx()))
-                drawLine(towerColor,Offset(cx,base-size.height*.99f),Offset(cx,base-size.height*.88f),strokeWidth=3.dp.toPx())
-                drawLine(towerColor,Offset(cx-size.width*.30f,base),Offset(cx+size.width*.30f,base),strokeWidth=3.dp.toPx())
-                for(i in 0..4) {
-                    val y=base-size.height*(.12f+i*.105f)
-                    drawRoundRect(Color(0xFF0A2038),Offset(cx-size.width*.035f,y),Size(size.width*.07f,size.height*.055f),CornerRadius(2.dp.toPx()))
+                Canvas(Modifier.width(88.dp).height(118.dp)) {
+                    val w=size.width
+                    val h=size.height
+                    val cx=w*.50f
+                    val base=h*.94f
+                    val bodyTop=h*.25f
+                    val bodyLeft=cx-w*.25f
+                    val bodyRight=cx+w*.25f
+                    val brick=Color(0xFFC99B62)
+                    val lightBrick=Color(0xFFE0BC87)
+                    val shade=Color(0xFF76563F)
+                    // Architectural shadow and tapered cylindrical brick shaft.
+                    val shadow=androidx.compose.ui.graphics.Path().apply {
+                        moveTo(bodyLeft+w*.025f,base)
+                        lineTo(cx-w*.16f,bodyTop)
+                        lineTo(cx+w*.16f,bodyTop)
+                        lineTo(bodyRight-w*.025f,base)
+                        close()
+                    }
+                    drawPath(shadow, Brush.horizontalGradient(listOf(Color(0xFF77543A),Color(0xFFE0B77C),Color(0xFF8A6243))))
+                    // Distinct conical roof, characteristic of Gonbad-e Qabus.
+                    val roof=androidx.compose.ui.graphics.Path().apply {
+                        moveTo(cx-w*.205f,bodyTop+h*.015f)
+                        lineTo(cx, h*.035f)
+                        lineTo(cx+w*.205f,bodyTop+h*.015f)
+                        close()
+                    }
+                    drawPath(roof, Brush.horizontalGradient(listOf(Color(0xFF8D6748),Color(0xFFE7C18A),Color(0xFF98704B))))
+                    drawLine(lightBrick,Offset(cx,h*.035f),Offset(cx,h*.13f),strokeWidth=1.2.dp.toPx())
+                    // Fine horizontal brick courses follow the tower's taper.
+                    for(i in 0..12) {
+                        val t=i/12f
+                        val y=bodyTop+(base-bodyTop)*t
+                        val half=w*(.16f+.09f*t)
+                        drawLine(if(i%3==0) lightBrick else shade.copy(alpha=.78f),
+                            Offset(cx-half,y),Offset(cx+half,y),strokeWidth=if(i%3==0) 1.35.dp.toPx() else .65.dp.toPx())
+                    }
+                    // Subtle vertical joints create a masonry rhythm without cartoon outlines.
+                    for(side in listOf(-1f,1f)) {
+                        for(i in 0..5) {
+                            val t=(i+.5f)/6f
+                            val y=bodyTop+(base-bodyTop)*t
+                            val half=w*(.16f+.09f*t)
+                            val x=cx+side*half*.52f
+                            drawLine(shade.copy(alpha=.62f),Offset(x,y-h*.035f),Offset(x,y+h*.025f),strokeWidth=.7.dp.toPx())
+                        }
+                    }
+                    // Recessed entrance and a narrow shadowed plinth.
+                    drawRoundRect(shade,Offset(cx-w*.065f,base-h*.19f),Size(w*.13f,h*.19f),CornerRadius(w*.06f))
+                    drawRoundRect(Color(0xFF182A3A),Offset(cx-w*.045f,base-h*.16f),Size(w*.09f,h*.16f),CornerRadius(w*.045f))
+                    drawLine(lightBrick,Offset(cx-w*.29f,base),Offset(cx+w*.29f,base),strokeWidth=2.dp.toPx())
+                    drawLine(Color(0xFFE6C28F).copy(alpha=.65f),Offset(cx-w*.20f,base+h*.018f),Offset(cx+w*.20f,base+h*.018f),strokeWidth=1.dp.toPx())
                 }
             }
         }
