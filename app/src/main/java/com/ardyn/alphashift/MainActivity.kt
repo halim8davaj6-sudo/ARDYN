@@ -1764,14 +1764,40 @@ private fun AlphaShiftApp() {
 }
 
 @Composable private fun BottomBar(selected:Int, onSelect:(Int)->Unit) {
-    Surface(color=Color(0xFF0A1B2C), shadowElevation=12.dp) {
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=5.dp, vertical=8.dp), horizontalArrangement=Arrangement.SpaceAround, verticalAlignment=Alignment.CenterVertically) {
-            val items=listOf("خانه" to "⌂","محل‌ها" to "✚","ALPHA" to "α","تقویم" to "▦","تنظیمات" to "⚙")
-            items.forEachIndexed { index,item ->
-                val active=selected==index
-                Column(Modifier.weight(1f).clickable { onSelect(index) }.padding(vertical=3.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(2.dp)) {
-                    Text(item.second, color=if(active) Blue else Muted, fontSize=if(index==2) 25.sp else 20.sp, fontWeight=FontWeight.Bold)
-                    Text(item.first, color=if(active) Blue else Muted, fontSize=9.sp, fontWeight=if(active) FontWeight.Bold else FontWeight.Normal)
+    Surface(
+        color=Color(0xFF071B42),
+        shadowElevation=18.dp,
+        border=BorderStroke(1.dp,Blue.copy(.55f))
+    ) {
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=5.dp, vertical=5.dp),
+            horizontalArrangement=Arrangement.SpaceAround,
+            verticalAlignment=Alignment.CenterVertically
+        ) {
+            val items=listOf(0 to ("خانه" to "⌂"),1 to ("بخش‌ها" to "▦"),2 to ("فرمان" to "🎙"),3 to ("تقویم" to "▤"),4 to ("پروفایل" to "♙"))
+            items.forEach { (index,item) ->
+                if(index==2) {
+                    Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(1.dp)) {
+                        Box(
+                            Modifier.size(62.dp)
+                                .background(Brush.radialGradient(listOf(Teal,Blue,Violet)),CircleShape)
+                                .clickable { onSelect(2) },
+                            contentAlignment=Alignment.Center
+                        ) {
+                            Text(item.second,color=White,fontSize=30.sp,fontWeight=FontWeight.Bold)
+                        }
+                        Text(item.first,color=if(selected==2) Teal else Muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                    }
+                } else {
+                    val active=selected==index
+                    Column(
+                        Modifier.weight(1f).clickable { onSelect(index) }.padding(vertical=7.dp),
+                        horizontalAlignment=Alignment.CenterHorizontally,
+                        verticalArrangement=Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(item.second,color=if(active) Teal else White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+                        Text(item.first,color=if(active) Teal else Muted,fontSize=9.sp,fontWeight=if(active) FontWeight.Bold else FontWeight.Normal)
+                    }
                 }
             }
         }
