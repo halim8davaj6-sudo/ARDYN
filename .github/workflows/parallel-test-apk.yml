@@ -1,0 +1,46 @@
+name: ALPHA Shift Parallel Test APK
+
+on:
+  push:
+    branches:
+      - alpha-shift-parallel-test-install
+
+concurrency:
+  group: alpha-shift-parallel-test-install
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test package and debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Run JVM unit tests
+        run: gradle --no-daemon --console=plain --stacktrace testDebugUnitTest
+      - name: Build parallel-install debug APK
+        run: gradle --no-daemon --console=plain --stacktrace assembleDebug
+      - name: Verify package ID, signature and checksum
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          test -n "$APKSIGNER"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.ardyn.alphashift.test'"
+          "$APKSIGNER" verify --verbose "$APK"
+          sha256sum "$APK"
+      - name: Upload parallel-install APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-shift-parallel-test-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
