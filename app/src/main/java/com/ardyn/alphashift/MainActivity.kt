@@ -220,7 +220,7 @@ private fun AlphaShiftApp() {
                             3 -> CalendarPage()
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
-                        Text("ALPHA SHIFT  •  نسخه 0.6.0  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
+                        Text("ALPHA SHIFT  •  نسخه 0.6.1  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
                     BottomBar(tab) { tab=it; workplace=null }
                 }
@@ -360,105 +360,150 @@ private fun AlphaShiftApp() {
     val monthEntries=entries.filter { it.jalaliDate.startsWith(monthPrefix+"/") }
     val monthMinutes=monthEntries.sumOf { runCatching { it.durationMinutes() }.getOrDefault(0) }
     val nextEntry=entries.filter { it.jalaliDate>=todayText }.minByOrNull { it.jalaliDate+it.start }
-    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        CardBox(border=Teal.copy(.72f), background=Color(0xFF102E52)) {
-            Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    Text("سلام، خوش آمدی", color=White, fontSize=20.sp, fontWeight=FontWeight.Bold)
-                    Text("من آلفا هستم؛ همراه هوشمند شیفت‌های تو", color=Muted, fontSize=10.sp)
-                    Surface(shape=RoundedCornerShape(50), color=Teal.copy(.15f), border=BorderStroke(1.dp,Teal.copy(.5f))) {
-                        Text("●  آماده همراهی", Modifier.padding(horizontal=10.dp, vertical=5.dp), color=Teal, fontSize=9.sp, fontWeight=FontWeight.Bold)
-                    }
-                    Text("امروز  "+todayText, color=Gold, fontSize=11.sp, fontWeight=FontWeight.SemiBold)
+    Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        // Hero zone: the approved reference uses the robot as the visual anchor,
+        // with greeting/actions in the middle and clock/date on the right.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp), verticalAlignment=Alignment.CenterVertically) {
+            CardBox(border=Teal.copy(.75f), background=Color(0xFF082B59)) {
+                Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.size(112.dp).background(Brush.radialGradient(listOf(Teal.copy(.36f),Blue.copy(.18f),Color.Transparent)),CircleShape), contentAlignment=Alignment.Center) { RobotAvatar(104.dp) }
+                    Text("ALPHA",color=Teal,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
                 }
-                Box(Modifier.size(104.dp).background(Brush.radialGradient(listOf(Teal.copy(.28f),Blue.copy(.16f),Violet.copy(.10f),Color.Transparent)),CircleShape), contentAlignment=Alignment.Center) { RobotAvatar(88.dp) }
+            }
+            Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                CardBox(border=Blue.copy(.7f),background=Color(0xFF0B2C58)) {
+                    Text("سلام!",color=White,fontSize=21.sp,fontWeight=FontWeight.Black)
+                    Text("من آلفا هستم.",color=Teal,fontSize=15.sp,fontWeight=FontWeight.Bold)
+                    Text("چه کاری براتون انجام بدم؟",color=White,fontSize=10.sp)
+                }
+                Card(onClick=onAssistant,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(50),colors=CardDefaults.cardColors(containerColor=Color(0xFF0756C9)),border=BorderStroke(1.dp,Teal.copy(.8f))) {
+                    Row(Modifier.padding(horizontal=10.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+                        Text("🎙",fontSize=19.sp); Text("  فرمان صوتی",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    }
+                }
+                Card(onClick=onAssistant,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(50),colors=CardDefaults.cardColors(containerColor=Color(0xFF123D83)),border=BorderStroke(1.dp,Blue.copy(.8f))) {
+                    Row(Modifier.padding(horizontal=10.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+                        Text("⌨",fontSize=18.sp); Text("  فرمان تایپی",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    }
+                }
+            }
+            CardBox(border=Blue.copy(.8f),background=Color(0xFF082D63)) {
+                Text(liveClock,color=Teal,fontSize=24.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp)
+                Text(todayText,color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                Text("تقویم شمسی",color=Muted,fontSize=9.sp)
+                Divider(color=Blue.copy(.55f))
+                Text("آب‌وهوا",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                Text("پس از اتصال",color=Muted,fontSize=9.sp)
             }
         }
-        CardBox(border=Blue.copy(.55f), background=Color(0xFF102642)) {
+
+        // Main work panel: today's shifts and the two independent workplaces.
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.Top) {
+            CardBox(border=Teal.copy(.65f),background=Color(0xFF082D62)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text("شیفت امروز",color=White,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("▣",color=Teal,fontSize=20.sp)
+                }
+                if(todayEntries.isEmpty()) {
+                    Text("برای امروز شیفتی ثبت نشده است.",color=Muted,fontSize=10.sp)
+                    TextButton(onClick=onCalendar) { Text("ثبت شیفت  ‹",color=Teal) }
+                } else todayEntries.forEach { entry ->
+                    val place=active.firstOrNull { it.id==entry.workplaceId }?.name ?: "محل کار"
+                    Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                        Text(entry.code.name,color=Teal,fontSize=23.sp,fontWeight=FontWeight.Black)
+                        Text(entry.start+" – "+entry.end,color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                        Text(place,color=Muted,fontSize=9.sp)
+                    }
+                }
+            }
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                CardBox(border=Blue.copy(.65f),background=Color(0xFF082B59)) {
+                    Text("محل‌های کار شما",color=White,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(8.dp).background(Red,CircleShape))
+                        Column(Modifier.weight(1f)) {
+                            Text(emergency?.name ?: "اورژانس ۱۱۵",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                            Text(if(emergency!=null) "فعال" else "نیازمند تنظیم",color=Muted,fontSize=8.sp)
+                        }
+                        Text("‹",color=Teal,fontSize=18.sp)
+                    }
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(8.dp).background(Teal,CircleShape))
+                        Column(Modifier.weight(1f)) {
+                            Text(clinic?.name ?: "درمانگاه تأمین اجتماعی",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                            Text(if(clinic!=null) "فعال" else "نیازمند تنظیم",color=Muted,fontSize=8.sp)
+                        }
+                        Text("‹",color=Teal,fontSize=18.sp)
+                    }
+                    TextButton(onClick=onWorkplaces) { Text("مدیریت محل‌ها  ‹",color=Teal,fontSize=9.sp) }
+                }
+            }
+        }
+
+        // Calendar card is a live summary backed by stored shift entries.
+        Card(onClick=onCalendar,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(19.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF082B62)),border=BorderStroke(1.dp,Blue.copy(.85f))) {
+            Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text("تقویم و برنامه شیفت امروز",color=White,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("▦",color=Teal,fontSize=22.sp)
+                }
+                Text(todayText,color=Teal,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                    listOf("ش","ی","د","س","چ","پ","ج").forEach { day ->
+                        Box(Modifier.weight(1f).background(Color(0xFF103C79),RoundedCornerShape(6.dp)).padding(vertical=7.dp),contentAlignment=Alignment.Center) {
+                            Text(day,color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                    val codes=todayEntries.map { it.code.name }.ifEmpty { listOf("—") }
+                    (0..6).forEach { i ->
+                        Box(Modifier.weight(1f).background(if(i<codes.size) Blue.copy(.5f) else Color(0xFF102E58),RoundedCornerShape(6.dp)).padding(vertical=9.dp),contentAlignment=Alignment.Center) {
+                            Text(if(i<codes.size) codes[i] else "·",color=if(i<codes.size) White else Muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                        }
+                    }
+                }
+                Text("برای مشاهده ماه و ثبت یا ویرایش شیفت‌ها وارد تقویم شو  ‹",color=Teal,fontSize=9.sp)
+            }
+        }
+
+        // Three primary action tiles mirror the reference image's feature row.
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+            HomeShortcut("مدیریت شیفت‌ها","ثبت و ویرایش شیفت","▦",Teal,Modifier.weight(1f),onCalendar)
+            HomeShortcut("مسیر و رفت‌وآمد","تنظیم محل‌های کار","⌖",Blue,Modifier.weight(1f),onWorkplaces)
+            HomeShortcut("برنامه روزانه","مشاهده برنامه امروز","☷",Violet,Modifier.weight(1f),onCalendar)
+        }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+            Card(onClick=onWorkplaces,modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF082B59)),border=BorderStroke(1.dp,Teal.copy(.5f))) {
+                Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text("همکاران",color=White,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                    Text("مدیریت همکاران و برنامه‌ها",color=Muted,fontSize=9.sp)
+                    Text("ورود به محل‌های خدمت  ‹",color=Teal,fontSize=9.sp)
+                }
+            }
+            Card(onClick=onCalendar,modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF082B59)),border=BorderStroke(1.dp,Violet.copy(.55f))) {
+                Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text("گزارش ساعات کاری",color=White,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                    Text((monthMinutes/60).toString()+" ساعت و "+(monthMinutes%60).toString()+" دقیقه",color=Teal,fontSize=15.sp,fontWeight=FontWeight.Black)
+                    Text(monthEntries.size.toString()+" شیفت ثبت‌شده این ماه",color=Muted,fontSize=9.sp)
+                }
+            }
+        }
+        CardBox(border=Gold.copy(.35f),background=Color(0xFF0C2A55)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                    Text("امروز در یک نگاه", color=Teal, fontSize=11.sp, fontWeight=FontWeight.Bold)
-                    Text(liveClock, color=White, fontSize=29.sp, fontWeight=FontWeight.Black, letterSpacing=2.sp)
-                    Text("تقویم شمسی  •  ساعت ۲۴ ساعته", color=Muted, fontSize=9.sp)
-                }
-                Surface(shape=RoundedCornerShape(15.dp), color=Blue.copy(.16f), border=BorderStroke(1.dp,Blue.copy(.35f))) {
-                    Column(Modifier.padding(horizontal=16.dp, vertical=8.dp), horizontalAlignment=Alignment.CenterHorizontally) {
-                        Text(today.day.toString(), color=White, fontSize=25.sp, fontWeight=FontWeight.Bold)
-                        Text("روز ماه", color=Muted, fontSize=9.sp)
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text("شیفت پیشِ رو",color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                    if(nextEntry==null) Text("هنوز شیفت آینده‌ای ثبت نشده است.",color=Muted,fontSize=10.sp)
+                    else {
+                        val place=active.firstOrNull { it.id==nextEntry.workplaceId }?.name ?: "محل کار"
+                        Text(place+"  •  "+nextEntry.jalaliDate,color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                        Text(nextEntry.code.name+"  |  "+nextEntry.start+" تا "+nextEntry.end,color=Muted,fontSize=9.sp)
                     }
                 }
+                Text("◷",color=Gold,fontSize=28.sp)
             }
-        }
-        Card(onClick=onAssistant, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF172B50)), border=BorderStroke(1.dp,Violet.copy(.65f))) {
-            Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(42.dp).background(Violet.copy(.18f),CircleShape),contentAlignment=Alignment.Center) { Text("α",color=Violet,fontSize=26.sp,fontWeight=FontWeight.Bold) }
-                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                    Text("دستیار هوشمند ALPHA", color=White, fontSize=13.sp, fontWeight=FontWeight.Bold)
-                    Text("ثبت سریع شیفت، پرسش و مدیریت برنامه", color=Muted, fontSize=9.sp)
-                }
-                Text("ورود  ‹", color=Teal, fontSize=10.sp, fontWeight=FontWeight.Bold)
-            }
-        }
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("محل‌های خدمت من", color=White, fontSize=15.sp, fontWeight=FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            Text(active.size.toString()+" محل فعال", color=Gold, fontSize=9.sp)
-        }
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            HomeWorkplaceCard("اورژانس ۱۱۵", "پایگاه عملیاتی", emergency!=null, Red, Modifier.weight(1f)) { if(emergency!=null) onOpen(emergency) else onWorkplaces() }
-            HomeWorkplaceCard("درمانگاه", "تأمین اجتماعی", clinic!=null, Teal, Modifier.weight(1f)) { if(clinic!=null) onOpen(clinic) else onWorkplaces() }
-        }
-        CardBox(border=Teal.copy(.42f)) {
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Text("برنامه امروز", color=Teal, fontSize=14.sp, fontWeight=FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Text(todayEntries.size.toString()+" شیفت ثبت‌شده", color=Muted, fontSize=9.sp)
-            }
-            if(todayEntries.isEmpty()) {
-                Text("برای امروز شیفتی ثبت نشده است.", color=Muted, fontSize=11.sp)
-                TextButton(onClick=onCalendar) { Text("رفتن به تقویم و ثبت برنامه  ←", color=Teal) }
-            } else todayEntries.forEach { entry ->
-                val place=active.firstOrNull { it.id==entry.workplaceId }?.name ?: "محل کار"
-                Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
-                        Text(place+"  •  "+entry.code.name, color=White, fontSize=11.sp, fontWeight=FontWeight.Bold)
-                        Text(entry.start+" تا "+entry.end, color=Muted, fontSize=10.sp)
-                    }
-                    Text("ثبت‌شده", color=Teal, fontSize=9.sp)
-                }
-            }
-        }
-        CardBox(border=Violet.copy(.48f)) {
-            Text("گزارش ساعات کاری این ماه", color=Violet, fontSize=13.sp, fontWeight=FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceAround) {
-                MiniMetric((monthMinutes/60).toString(),"ساعت",Teal)
-                MiniMetric((monthMinutes%60).toString(),"دقیقه",Blue)
-                MiniMetric(monthEntries.size.toString(),"ثبت شیفت",Gold)
-            }
-            Text("بر اساس شیفت‌های ذخیره‌شده؛ شیفت‌های ثبت‌نشده در این گزارش نیستند.", color=Muted, fontSize=9.sp)
-        }
-        Card(onClick=onWorkplaces, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF102642)), border=BorderStroke(1.dp,Blue.copy(.42f))) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                Text("⌖", color=Blue, fontSize=27.sp, fontWeight=FontWeight.Bold)
-                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                    Text("مسیر و رفت‌وآمد", color=White, fontSize=12.sp, fontWeight=FontWeight.Bold)
-                    Text("تنظیم مبدأ، مقصد و مسیرهای کاری در مدیریت محل‌ها", color=Muted, fontSize=9.sp)
-                }
-                Text("تنظیم  ‹", color=Teal, fontSize=10.sp)
-            }
-        }
-        CardBox(border=Gold.copy(.38f)) {
-            Text("شیفت پیشِ رو", color=Gold, fontSize=12.sp, fontWeight=FontWeight.Bold)
-            if(nextEntry==null) Text("هنوز شیفت آینده‌ای ثبت نشده است.", color=Muted, fontSize=10.sp)
-            else {
-                val place=active.firstOrNull { it.id==nextEntry.workplaceId }?.name ?: "محل کار"
-                Text(place+"  •  "+nextEntry.jalaliDate, color=White, fontSize=11.sp, fontWeight=FontWeight.Bold)
-                Text(nextEntry.code.name+"  |  "+nextEntry.start+" تا "+nextEntry.end, color=Muted, fontSize=10.sp)
-            }
-        }
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            HomeShortcut("تقویم شیفت‌ها","مشاهده و ثبت برنامه","▦",Blue,Modifier.weight(1f),onCalendar)
-            HomeShortcut("مدیریت محل‌ها","تنظیم محل‌های خدمت","✚",Teal,Modifier.weight(1f),onWorkplaces)
         }
         QabusTowerBanner()
     }
