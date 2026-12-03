@@ -2,7 +2,7 @@ name: Build ALPHA Shift APK
 
 on:
   push:
-    branches: [alpha-shift-foundation]
+    branches: [alpha-shift-foundation, alpha-shift-v0.6.0-development]
   workflow_dispatch:
 
 concurrency:
