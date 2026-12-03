@@ -30,6 +30,32 @@ jobs:
           gradle-version: '8.13'
       - name: Run JVM unit tests
         run: gradle --no-daemon --console=plain testDebugUnitTest
+      - name: Pre-install Android 35 system image with retries
+        shell: bash
+        run: |
+          set -u
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager -perm -u+x 2>/dev/null | sort | tail -n 1)"
+          fi
+          if [ -z "$sdkmanager" ] || [ ! -x "$sdkmanager" ]; then
+            echo "::error::sdkmanager not found under $sdk"
+            exit 1
+          fi
+          package="system-images;android-35;google_apis;x86_64"
+          for attempt in 1 2 3; do
+            echo "Installing $package (attempt $attempt/3)"
+            if "$sdkmanager" --install "$package" --channel=0; then
+              echo "Android 35 Google APIs system image is ready."
+              exit 0
+            fi
+            echo "::warning::System image download/install failed on attempt $attempt."
+            rm -rf "$sdk/system-images/android-35/google_apis/x86_64" "$sdk/.temp" "$sdk/.downloadIntermediates"
+            if [ "$attempt" -lt 3 ]; then sleep 10; fi
+          done
+          echo "::error::Could not install Android 35 system image after 3 attempts."
+          exit 1
       - name: Run Android Keystore migration test
         uses: reactivecircus/android-emulator-runner@v2
         with:
