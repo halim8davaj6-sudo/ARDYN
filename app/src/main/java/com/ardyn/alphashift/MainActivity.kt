@@ -426,7 +426,7 @@ private fun AlphaShiftApp() {
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 CardBox(border=Blue.copy(.65f),background=Color(0xFF082B59)) {
                     Text("محل‌های کار شما",color=White,fontSize=12.sp,fontWeight=FontWeight.Bold)
-                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth().clickable { if(emergency!=null) onOpen(emergency) else onWorkplaces() },verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(8.dp).background(Red,CircleShape))
                         Column(Modifier.weight(1f)) {
                             Text(emergency?.name ?: "اورژانس ۱۱۵",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
@@ -434,7 +434,7 @@ private fun AlphaShiftApp() {
                         }
                         Text("‹",color=Teal,fontSize=18.sp)
                     }
-                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth().clickable { if(clinic!=null) onOpen(clinic) else onWorkplaces() },verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(8.dp).background(Teal,CircleShape))
                         Column(Modifier.weight(1f)) {
                             Text(clinic?.name ?: "درمانگاه تأمین اجتماعی",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
@@ -485,9 +485,9 @@ private fun AlphaShiftApp() {
                     Text("اتصال به برنامه همکاران",color=Teal,fontSize=9.sp)
                 }
             }
-            Card(onClick=onCalendar,modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF082B59)),border=BorderStroke(1.dp,Violet.copy(.55f))) {
+            Card(modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF082B59)),border=BorderStroke(1.dp,Violet.copy(.55f))) {
                 Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Text("گزارش ساعات کاری",color=White,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                    Text("خلاصه ساعات کاری",color=White,fontSize=13.sp,fontWeight=FontWeight.Bold)
                     Text((monthMinutes/60).toString()+" ساعت و "+(monthMinutes%60).toString()+" دقیقه",color=Teal,fontSize=15.sp,fontWeight=FontWeight.Black)
                     Text(monthEntries.size.toString()+" شیفت ثبت‌شده این ماه",color=Muted,fontSize=9.sp)
                 }
