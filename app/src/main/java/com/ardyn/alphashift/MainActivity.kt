@@ -174,9 +174,17 @@ private fun AlphaShiftApp() {
     var tab by remember { mutableIntStateOf(0) }
     var returnTab by remember { mutableIntStateOf(0) }
     var workplace by remember { mutableStateOf<Workplace?>(null) }
-    var avatar by remember { mutableStateOf("مرد") }
-    var voice by remember { mutableStateOf("زن") }
-    var continuous by remember { mutableStateOf(false) }
+    val assistantPrefs=remember(context) { SecurePreferences.get(context,"alpha_assistant_preferences") }
+    var avatar by remember { mutableStateOf(assistantPrefs.getString("avatar","مرد") ?: "مرد") }
+    var voice by remember { mutableStateOf(assistantPrefs.getString("voice","زن") ?: "زن") }
+    var continuous by remember { mutableStateOf(assistantPrefs.getBoolean("continuous",false)) }
+    LaunchedEffect(avatar,voice,continuous) {
+        assistantPrefs.edit()
+            .putString("avatar",avatar)
+            .putString("voice",voice)
+            .putBoolean("continuous",continuous)
+            .apply()
+    }
     BackHandler(enabled = workplace != null || tab != 0) {
         if (workplace != null) {
             workplace = null
