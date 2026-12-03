@@ -1,0 +1,159 @@
+name: ALPHA Shift 0.6.0 - Isolated CI Diagnostic
+
+on:
+  push:
+    branches:
+      - alpha-shift-v0.6.0-ci-diagnostic
+  workflow_dispatch:
+
+concurrency:
+  group: alpha-shift-v0.6.0-ci-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  migration-test:
+    name: Android Keystore migration test (Google ATD)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ANDROID_I_WANT_MY_TCG: 'yes'
+    steps:
+      - name: Checkout diagnostic branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Run JVM unit tests
+        run: gradle --no-daemon --console=plain --stacktrace testDebugUnitTest
+
+      - name: Run Android Keystore migration tests on Google ATD
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 28
+        with:
+          api-level: 35
+          target: google_atd
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          disable-animations: true
+          script: |
+            set -u
+            echo "Waiting for Android device to appear in ADB..."
+            if ! timeout 5m adb wait-for-device; then
+              echo "::error::Android emulator did not attach to ADB within 5 minutes."
+              adb devices -l || true
+              exit 124
+            fi
+
+            echo "Waiting for Android boot completion..."
+            booted=false
+            for attempt in $(seq 1 60); do
+              boot_state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$boot_state" = "1" ]; then
+                booted=true
+                break
+              fi
+              sleep 5
+            done
+
+            if [ "$booted" != "true" ]; then
+              echo "::error::Android emulator did not finish booting."
+              adb devices -l || true
+              adb shell getprop sys.boot_completed || true
+              adb logcat -d -t 3000 || true
+              exit 125
+            fi
+
+            echo "Android emulator is ready:"
+            adb devices -l
+            if gradle --no-daemon --console=plain --stacktrace connectedDebugAndroidTest; then
+              echo "Android Keystore migration tests passed."
+            else
+              test_status=$?
+              echo "::error::Android Keystore migration tests failed (exit $test_status)."
+              adb devices -l || true
+              adb shell getprop sys.boot_completed || true
+              adb logcat -d -t 5000 || true
+              exit "$test_status"
+            fi
+
+      - name: Preserve Android instrumentation reports and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-shift-0.6.0-keystore-diagnostic-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  build-apk:
+    name: Build and verify signed APK
+    runs-on: ubuntu-24.04
+    needs: migration-test
+    timeout-minutes: 25
+    env:
+      ALPHA_SHIFT_KEYSTORE_BASE64: ${{ secrets.ALPHA_SHIFT_KEYSTORE_BASE64 }}
+      ALPHA_SHIFT_STORE_PASSWORD: ${{ secrets.ALPHA_SHIFT_STORE_PASSWORD }}
+    steps:
+      - name: Checkout diagnostic branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Prepare stable ALPHA Shift signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$ALPHA_SHIFT_KEYSTORE_BASE64" ] || [ -z "$ALPHA_SHIFT_STORE_PASSWORD" ]; then
+            echo "::error::Required ALPHA Shift signing secrets are not configured."
+            exit 1
+          fi
+          printf '%s' "$ALPHA_SHIFT_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/alpha-shift.keystore"
+          test -s "$RUNNER_TEMP/alpha-shift.keystore"
+          echo "ALPHA_SHIFT_KEYSTORE_PATH=$RUNNER_TEMP/alpha-shift.keystore" >> "$GITHUB_ENV"
+
+      - name: Build APK with stable signature
+        run: gradle --no-daemon --console=plain --stacktrace assembleDebug
+
+      - name: Verify APK signature and create checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          sha256sum "$APK" | tee "$APK.sha256"
+
+      - name: Upload signed APK and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-shift-0.6.0-diagnostic-signed-apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
