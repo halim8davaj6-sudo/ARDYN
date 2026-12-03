@@ -18,7 +18,7 @@ android {
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 16
-        versionName = "0.4.4"
+        versionName = "0.4.4-test1"
     }
 
     signingConfigs {
@@ -35,6 +35,7 @@ android {
 
     buildTypes {
         getByName("debug") {
+            applicationIdSuffix = ".test"
             if (hasStableSigning) {
                 signingConfig = signingConfigs.getByName("stableDebug")
             }
