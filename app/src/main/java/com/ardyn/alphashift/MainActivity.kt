@@ -217,7 +217,7 @@ private fun AlphaShiftApp() {
                             0 -> HomePage(workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1})
                             1 -> WorkplacesPage(workplaces, onOpen={ returnTab=1; workplace=it })
                             2 -> AssistantPage(avatar, {avatar=it}, voice, {voice=it}, continuous, {continuous=it}, onNavigate={ tab=it; workplace=null })
-                            3 -> CalendarPage()
+                            3 -> CalendarPage(workplaces, onOpen={ returnTab=3; workplace=it; tab=1 })
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
                         Text("ALPHA SHIFT  •  نسخه 0.6.1  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
@@ -508,6 +508,69 @@ private fun AlphaShiftApp() {
             }
         }
         QabusTowerBanner()
+    }
+}
+
+@Composable private fun CalendarPage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit) {
+    val context=LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    val entries=remember(refresh,workplaces) {
+        ShiftRepository(context).getAll()
+            .filter { entry -> workplaces.any { it.isEnabled && it.id==entry.workplaceId } }
+            .sortedWith(compareBy({it.jalaliDate},{it.start}))
+    }
+    val grouped=entries.groupBy { it.jalaliDate }.toSortedMap()
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        PageTitle("تقویم شیفت‌ها","برنامهٔ هر دو محل کار در یک نمای شمسی")
+        CardBox(border=Teal.copy(.55f)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text("امروز",color=Muted,fontSize=10.sp)
+                    Text(JalaliDate.today().formatted(),color=Teal,fontSize=20.sp,fontWeight=FontWeight.Black)
+                }
+                Text(entries.size.toString()+" شیفت ثبت‌شده",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+            }
+            Text("برای ثبت یا ویرایش، محل کار موردنظر را باز کن.",color=Muted,fontSize=10.sp)
+        }
+        if(grouped.isEmpty()) {
+            CardBox {
+                Text("هنوز شیفتی ثبت نشده است.",color=White,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                Text("از بخش محل‌های کار، اورژانس ۱۱۵ یا درمانگاه را انتخاب و شیفت‌ها را ثبت کن.",color=Muted,fontSize=11.sp)
+                workplaces.filter { it.isEnabled }.forEach { wp ->
+                    OutlinedButton(onClick={onOpen(wp)},modifier=Modifier.fillMaxWidth()) {
+                        Text("ثبت شیفت برای "+wp.name)
+                    }
+                }
+            }
+        } else {
+            grouped.forEach { (date,dayEntries) ->
+                CardBox(border=Blue.copy(.38f)) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text(date,color=Teal,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text(dayEntries.size.toString()+" شیفت",color=Muted,fontSize=9.sp)
+                    }
+                    dayEntries.forEach { entry ->
+                        val wp=workplaces.firstOrNull { it.id==entry.workplaceId }
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clickable { if(wp!=null) onOpen(wp) }
+                                .background(Color(0xFF0B315A),RoundedCornerShape(12.dp))
+                                .padding(10.dp),
+                            verticalAlignment=Alignment.CenterVertically,
+                            horizontalArrangement=Arrangement.spacedBy(8.dp)
+                        ) {
+                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                                Text(wp?.name ?: "محل کار",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                                Text(entry.code.name+"  •  "+entry.start+" تا "+entry.end,color=Teal,fontSize=11.sp)
+                            }
+                            Text("‹",color=Blue,fontSize=20.sp)
+                        }
+                    }
+                }
+            }
+        }
+        OutlinedButton(onClick={refresh++},modifier=Modifier.fillMaxWidth()) { Text("به‌روزرسانی تقویم") }
     }
 }
 
