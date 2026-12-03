@@ -1,13 +1,13 @@
-name: ALPHA Shift 0.4.6 APK
+name: ALPHA Shift 0.5.0 APK
 
 on:
   push:
     branches:
-      - alpha-shift-back-navigation-fix
+      - alpha-shift-v0.5.0-development
   workflow_dispatch:
 
 concurrency:
-  group: alpha-shift-0-4-6-apk
+  group: alpha-shift-0-5-0-apk
   cancel-in-progress: false
 
 jobs:
@@ -37,7 +37,7 @@ jobs:
           test -n "$AAPT"
           test -n "$APKSIGNER"
           BADGING="$("$AAPT" dump badging "$APK")"
-          echo "$BADGING" | grep -F "package: name='com.ardyn.alphashift' versionCode='18' versionName='0.4.6'"
+          echo "$BADGING" | grep -F "package: name='com.ardyn.alphashift' versionCode='19' versionName='0.5.0'"
           if echo "$BADGING" | grep -Fq "com.ardyn.alphashift.test"; then
             echo "Test package suffix is not allowed in the user APK" >&2
             exit 1
@@ -45,9 +45,9 @@ jobs:
           "$APKSIGNER" verify --verbose "$APK"
           "$APKSIGNER" verify --print-certs "$APK"
           sha256sum "$APK"
-      - name: Upload ALPHA Shift 0.4.6 APK
+      - name: Upload ALPHA Shift 0.5.0 APK
         uses: actions/upload-artifact@v4
         with:
-          name: alpha-shift-0.4.6-apk
+          name: alpha-shift-0.5.0-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
