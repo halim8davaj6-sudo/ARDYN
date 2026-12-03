@@ -364,10 +364,12 @@ private fun AlphaShiftApp() {
         // Hero zone: the approved reference uses the robot as the visual anchor,
         // with greeting/actions in the middle and clock/date on the right.
         Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp), verticalAlignment=Alignment.CenterVertically) {
-            CardBox(border=Teal.copy(.75f), background=Color(0xFF082B59)) {
-                Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Box(Modifier.size(112.dp).background(Brush.radialGradient(listOf(Teal.copy(.36f),Blue.copy(.18f),Color.Transparent)),CircleShape), contentAlignment=Alignment.Center) { RobotAvatar(104.dp) }
-                    Text("ALPHA",color=Teal,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
+            Box(Modifier.weight(1f)) {
+                CardBox(border=Teal.copy(.75f), background=Color(0xFF082B59)) {
+                    Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.size(112.dp).background(Brush.radialGradient(listOf(Teal.copy(.36f),Blue.copy(.18f),Color.Transparent)),CircleShape), contentAlignment=Alignment.Center) { RobotAvatar(104.dp) }
+                        Text("ALPHA",color=Teal,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
+                    }
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -387,19 +389,22 @@ private fun AlphaShiftApp() {
                     }
                 }
             }
-            CardBox(border=Blue.copy(.8f),background=Color(0xFF082D63)) {
-                Text(liveClock,color=Teal,fontSize=24.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp)
-                Text(todayText,color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
-                Text("تقویم شمسی",color=Muted,fontSize=9.sp)
-                Divider(color=Blue.copy(.55f))
-                Text("آب‌وهوا",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                Text("پس از اتصال",color=Muted,fontSize=9.sp)
+            Box(Modifier.weight(1f)) {
+                CardBox(border=Blue.copy(.8f),background=Color(0xFF082D63)) {
+                    Text(liveClock,color=Teal,fontSize=24.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp)
+                    Text(todayText,color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    Text("تقویم شمسی",color=Muted,fontSize=9.sp)
+                    Divider(color=Blue.copy(.55f))
+                    Text("آب‌وهوا",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    Text("پس از اتصال",color=Muted,fontSize=9.sp)
+                }
             }
         }
 
         // Main work panel: today's shifts and the two independent workplaces.
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.Top) {
-            CardBox(border=Teal.copy(.65f),background=Color(0xFF082D62)) {
+            Box(Modifier.weight(1f)) {
+              CardBox(border=Teal.copy(.65f),background=Color(0xFF082D62)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Text("شیفت امروز",color=White,fontSize=13.sp,fontWeight=FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
@@ -416,6 +421,7 @@ private fun AlphaShiftApp() {
                         Text(place,color=Muted,fontSize=9.sp)
                     }
                 }
+              }
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 CardBox(border=Blue.copy(.65f),background=Color(0xFF082B59)) {
@@ -457,14 +463,10 @@ private fun AlphaShiftApp() {
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                    val codes=todayEntries.map { it.code.name }.ifEmpty { listOf("—") }
-                    (0..6).forEach { i ->
-                        Box(Modifier.weight(1f).background(if(i<codes.size) Blue.copy(.5f) else Color(0xFF102E58),RoundedCornerShape(6.dp)).padding(vertical=9.dp),contentAlignment=Alignment.Center) {
-                            Text(if(i<codes.size) codes[i] else "·",color=if(i<codes.size) White else Muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
-                        }
-                    }
-                }
+                Text(
+                    if(todayEntries.isEmpty()) "امروز: بدون شیفت ثبت‌شده" else todayEntries.joinToString("  •  ") { it.code.name+"  "+it.start+"–"+it.end },
+                    color=White,fontSize=10.sp,fontWeight=FontWeight.Bold
+                )
                 Text("برای مشاهده ماه و ثبت یا ویرایش شیفت‌ها وارد تقویم شو  ‹",color=Teal,fontSize=9.sp)
             }
         }
@@ -476,11 +478,11 @@ private fun AlphaShiftApp() {
             HomeShortcut("برنامه روزانه","مشاهده برنامه امروز","☷",Violet,Modifier.weight(1f),onCalendar)
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-            Card(onClick=onWorkplaces,modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF082B59)),border=BorderStroke(1.dp,Teal.copy(.5f))) {
+            Card(modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF082B59)),border=BorderStroke(1.dp,Teal.copy(.5f))) {
                 Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                     Text("همکاران",color=White,fontSize=13.sp,fontWeight=FontWeight.Bold)
-                    Text("مدیریت همکاران و برنامه‌ها",color=Muted,fontSize=9.sp)
-                    Text("ورود به محل‌های خدمت  ‹",color=Teal,fontSize=9.sp)
+                    Text("بخش همکاران در حال آماده‌سازی",color=Muted,fontSize=9.sp)
+                    Text("اتصال به برنامه همکاران",color=Teal,fontSize=9.sp)
                 }
             }
             Card(onClick=onCalendar,modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF082B59)),border=BorderStroke(1.dp,Violet.copy(.55f))) {
