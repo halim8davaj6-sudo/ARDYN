@@ -1,4 +1,4 @@
-name: ALPHA Shift Parallel Test APK
+name: ALPHA Shift 0.4.5 APK
 
 on:
   push:
@@ -7,12 +7,12 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: alpha-shift-parallel-test-install
+  group: alpha-shift-0-4-5-apk
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Test package and debug APK
+    name: Test and build single-app APK
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -26,9 +26,9 @@ jobs:
           gradle-version: '8.13'
       - name: Run JVM unit tests
         run: gradle --no-daemon --console=plain --stacktrace testDebugUnitTest
-      - name: Build parallel-install debug APK
+      - name: Build ALPHA Shift APK
         run: gradle --no-daemon --console=plain --stacktrace assembleDebug
-      - name: Verify package ID, signature and checksum
+      - name: Verify app identity, version, signature and checksum
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK"
@@ -36,12 +36,18 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           test -n "$AAPT"
           test -n "$APKSIGNER"
-          "$AAPT" dump badging "$APK" | grep -F "package: name='com.ardyn.alphashift.test'"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          echo "$BADGING" | grep -F "package: name='com.ardyn.alphashift' versionCode='17' versionName='0.4.5'"
+          if echo "$BADGING" | grep -Fq "com.ardyn.alphashift.test"; then
+            echo "Test package suffix is not allowed in the user APK" >&2
+            exit 1
+          fi
           "$APKSIGNER" verify --verbose "$APK"
+          "$APKSIGNER" verify --print-certs "$APK"
           sha256sum "$APK"
-      - name: Upload parallel-install APK
+      - name: Upload ALPHA Shift 0.4.5 APK
         uses: actions/upload-artifact@v4
         with:
-          name: alpha-shift-parallel-test-apk
+          name: alpha-shift-0.4.5-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
