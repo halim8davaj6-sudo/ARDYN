@@ -6,13 +6,15 @@ on:
       - alpha-shift-migration-retry-fix
 
 concurrency:
-  group: alpha-shift-migration-retry-fix
+  group: alpha-shift-migration-retry-fix-tcg
   cancel-in-progress: false
 
 jobs:
   migration:
-    name: Android Keystore migration regression tests
+    name: Android Keystore migration regression tests (TCG)
     runs-on: ubuntu-24.04
+    env:
+      ANDROID_I_WANT_MY_TCG: 'yes'
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
