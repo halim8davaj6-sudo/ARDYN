@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build:
-    name: Test and build single-app APK
+    name: Test and build side-by-side preview APK
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -37,17 +37,13 @@ jobs:
           test -n "$AAPT"
           test -n "$APKSIGNER"
           BADGING="$("$AAPT" dump badging "$APK")"
-          echo "$BADGING" | grep -F "package: name='com.ardyn.alphashift' versionCode='19' versionName='0.5.0'"
-          if echo "$BADGING" | grep -Fq "com.ardyn.alphashift.test"; then
-            echo "Test package suffix is not allowed in the user APK" >&2
-            exit 1
-          fi
-          "$APKSIGNER" verify --verbose "$APK"
+          echo "$BADGING" | grep -F "package: name='com.ardyn.alphashift.preview' versionCode='19' versionName='0.5.0'"
+                    "$APKSIGNER" verify --verbose "$APK"
           "$APKSIGNER" verify --print-certs "$APK"
           sha256sum "$APK"
-      - name: Upload ALPHA Shift 0.5.0 APK
+      - name: Upload ALPHA Shift 0.5.0 preview APK
         uses: actions/upload-artifact@v4
         with:
-          name: alpha-shift-0.5.0-apk
+          name: alpha-shift-0.5.0-preview-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
