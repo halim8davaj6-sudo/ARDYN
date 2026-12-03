@@ -216,7 +216,7 @@ private fun AlphaShiftApp() {
                         else when(tab) {
                             0 -> HomePage(workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1})
                             1 -> WorkplacesPage(workplaces, onOpen={ returnTab=1; workplace=it })
-                            2 -> AssistantPage(avatar, {avatar=it}, voice, {voice=it}, continuous, {continuous=it})
+                            2 -> AssistantPage(avatar, {avatar=it}, voice, {voice=it}, continuous, {continuous=it}, onNavigate={ tab=it; workplace=null })
                             3 -> CalendarPage()
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
@@ -984,9 +984,51 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun AssistantPage(avatar:String, setAvatar:(String)->Unit, voice:String, setVoice:(String)->Unit, continuous:Boolean, setContinuous:(Boolean)->Unit) {
+@Composable private fun AssistantPage(
+    avatar:String,
+    setAvatar:(String)->Unit,
+    voice:String,
+    setVoice:(String)->Unit,
+    continuous:Boolean,
+    setContinuous:(Boolean)->Unit,
+    onNavigate:(Int)->Unit
+) {
+    val context=LocalContext.current
+    var typedCommand by remember { mutableStateOf("") }
+    var lastCommand by remember { mutableStateOf("") }
+    var response by remember { mutableStateOf("می‌توانی فرمان را تایپ کنی یا با صدا بگویی.") }
+    fun executeCommand(raw:String) {
+        val command=raw.trim().lowercase()
+        lastCommand=raw
+        when {
+            command.contains("تقویم") || command.contains("برنامه") || command.contains("شیفت") || command.contains("ثبت") -> {
+                response="در حال باز کردن تقویم و مدیریت شیفت‌ها."
+                onNavigate(3)
+            }
+            command.contains("محل") || command.contains("درمانگاه") || command.contains("اورژانس") || command.contains("۱۱۵") -> {
+                response="در حال باز کردن محل‌های خدمت."
+                onNavigate(1)
+            }
+            command.contains("تنظیم") || command.contains("پروفایل") -> {
+                response="در حال باز کردن تنظیمات."
+                onNavigate(4)
+            }
+            command.contains("خانه") || command.contains("داشبورد") -> {
+                response="در حال بازگشت به داشبورد."
+                onNavigate(0)
+            }
+            else -> response="فرمان دریافت شد؛ اجرای هوشمند این دستور هنوز در نسخه ۰.۶.۱ پشتیبانی نمی‌شود."
+        }
+    }
+    val voiceLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if(result.resultCode==android.app.Activity.RESULT_OK) {
+            val spoken=result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if(spoken.isNotBlank()) executeCommand(spoken)
+            else response="صدایی دریافت نشد؛ دوباره تلاش کن."
+        }
+    }
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        PageTitle("دستیار ALPHA", "همراه هوشمند مدیریت برنامه‌های کاری")
+        PageTitle("دستیار ALPHA", "فرمان صوتی و تایپی برای دسترسی سریع به بخش‌های برنامه")
         CardBox(border=Teal.copy(.72f), background=Color(0xFF102D49)) {
             Box(
                 Modifier.fillMaxWidth()
@@ -1002,31 +1044,55 @@ private fun AlphaShiftApp() {
                 Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(11.dp)) {
                     Box(
                         Modifier.size(174.dp)
-                            .background(
-                                Brush.radialGradient(listOf(Teal.copy(alpha=.28f), Blue.copy(alpha=.12f), Color.Transparent)),
-                                CircleShape
-                            )
+                            .background(Brush.radialGradient(listOf(Teal.copy(alpha=.28f), Blue.copy(alpha=.12f), Color.Transparent)),CircleShape)
                             .padding(9.dp),
                         contentAlignment=Alignment.Center
-                    ) {
-                        RobotAvatar(142.dp)
-                    }
+                    ) { RobotAvatar(142.dp) }
                     Text("من ALPHA هستم", color=White, fontSize=23.sp, fontWeight=FontWeight.Bold)
                     Text("دستیار مدیریت شیفت و برنامه روزانه", color=Muted, fontSize=12.sp)
                     Surface(shape=RoundedCornerShape(50), color=Teal.copy(alpha=.15f), border=BorderStroke(1.dp, Teal.copy(.45f))) {
-                        Text("●  آماده همراهی", Modifier.padding(horizontal=18.dp, vertical=8.dp), color=Teal, fontSize=11.sp, fontWeight=FontWeight.SemiBold)
-                    }
-                    Button(
-                        onClick={},
-                        enabled=false,
-                        colors=ButtonDefaults.buttonColors(disabledContainerColor=Blue.copy(.22f)),
-                        shape=RoundedCornerShape(50),
-                        contentPadding=PaddingValues(horizontal=22.dp, vertical=11.dp)
-                    ) {
-                        Text("🎙  مکالمه صوتی در نسخه بعد فعال می‌شود", color=White, fontSize=11.sp)
+                        Text("●  آماده دریافت فرمان", Modifier.padding(horizontal=18.dp, vertical=8.dp), color=Teal, fontSize=11.sp, fontWeight=FontWeight.SemiBold)
                     }
                 }
             }
+        }
+        CardBox(border=Blue.copy(.6f)) {
+            Text("فرمان صوتی",color=Teal,fontWeight=FontWeight.Bold,fontSize=15.sp)
+            Text("برای استفاده از تشخیص گفتار فارسی، دکمه را لمس کن و فرمان را واضح بگو.",color=Muted,fontSize=11.sp)
+            Button(
+                onClick={
+                    val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE,"fa-IR")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT,"فرمانت را برای آلفا بگو")
+                    }
+                    runCatching { voiceLauncher.launch(intent) }
+                        .onFailure { response="سرویس تشخیص گفتار روی این گوشی در دسترس نیست." }
+                },
+                modifier=Modifier.fillMaxWidth(),
+                colors=ButtonDefaults.buttonColors(containerColor=Blue)
+            ) { Text("🎙  شروع فرمان صوتی",color=White,fontWeight=FontWeight.Bold) }
+        }
+        CardBox(border=Violet.copy(.55f)) {
+            Text("فرمان تایپی",color=Violet,fontWeight=FontWeight.Bold,fontSize=15.sp)
+            OutlinedTextField(
+                value=typedCommand,
+                onValueChange={typedCommand=it},
+                modifier=Modifier.fillMaxWidth(),
+                label={Text("فرمانت را بنویس")},
+                placeholder={Text("مثلاً: تقویم شیفت‌ها را باز کن")},
+                minLines=2
+            )
+            Button(
+                onClick={executeCommand(typedCommand)},
+                enabled=typedCommand.isNotBlank(),
+                modifier=Modifier.fillMaxWidth()
+            ) { Text("اجرای فرمان") }
+        }
+        CardBox(border=Teal.copy(.45f)) {
+            Text("پاسخ آلفا",color=Teal,fontWeight=FontWeight.Bold)
+            if(lastCommand.isNotBlank()) Text("فرمان دریافت‌شده: $lastCommand",color=White,fontSize=11.sp)
+            Text(response,color=Muted,fontSize=11.sp)
         }
         ChoiceCard("ظاهر دستیار", avatar, listOf("مرد","زن"), setAvatar)
         ChoiceCard("صدای دستیار", voice, listOf("مرد","زن"), setVoice)
@@ -1034,228 +1100,15 @@ private fun AlphaShiftApp() {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("حالت مکالمه پیوسته", color=White, fontWeight=FontWeight.Bold)
-                    Text("پس از پیاده‌سازی مکالمه صوتی، با مجوز و کنترل کاربر فعال می‌شود", color=Muted, fontSize=10.sp)
+                    Text("تنظیم این گزینه ذخیره می‌شود؛ شنود پس‌زمینه و بیدارباش هنوز فعال نیست.", color=Muted, fontSize=10.sp)
                 }
                 Switch(checked=continuous, onCheckedChange=setContinuous)
             }
         }
         CardBox {
-            Text("قابلیت‌های دستیار", color=Gold, fontWeight=FontWeight.Bold)
-            Text("ورودی متن و صدا، خواندن برنامه، هشدار تداخل و پیشنهادهای هوشمند در مراحل بعدی به موتور واقعی متصل می‌شوند.", color=Muted, fontSize=11.sp)
-        }
-    }
-}
-@Composable private fun RobotAvatar(size: Dp) {
-    Canvas(Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        // Cyan headset band and side ear-cups frame the compact robotic head.
-        drawRoundRect(Color(0xFF20D7D0), Offset(w*.235f,h*.055f), Size(w*.53f,h*.20f), CornerRadius(w*.10f))
-        drawRoundRect(Color(0xFF102E52), Offset(w*.275f,h*.085f), Size(w*.45f,h*.15f), CornerRadius(w*.075f))
-        drawRoundRect(Color(0xFF9CB8C9), Offset(w*.08f,h*.20f), Size(w*.84f,h*.68f), CornerRadius(w*.22f))
-        drawRoundRect(Color(0xFFF1F7FA), Offset(w*.13f,h*.13f), Size(w*.74f,h*.73f), CornerRadius(w*.22f))
-        drawRoundRect(Color(0xFF6E91A7), Offset(w*.20f,h*.29f), Size(w*.60f,h*.42f), CornerRadius(w*.15f))
-        drawRoundRect(Color(0xFF092B49), Offset(w*.22f,h*.31f), Size(w*.56f,h*.37f), CornerRadius(w*.13f))
-        // Soft luminous eyes.
-        drawCircle(Color(0xFF35E0D0).copy(alpha=.22f), w*.105f, Offset(w*.37f,h*.48f))
-        drawCircle(Color(0xFF35E0D0).copy(alpha=.22f), w*.63f, Offset(w*.48f,h*.48f))
-        drawCircle(Color(0xFF72F8EC), w*.055f, Offset(w*.37f,h*.48f))
-        drawCircle(Color(0xFF72F8EC), w*.055f, Offset(w*.63f,h*.48f))
-        // Tiny ambulance emblem on the forehead: white rescue van, blue windshield, red medical cross and wheels.
-        drawRoundRect(Color(0xFFEAF6FC), Offset(w*.365f,h*.155f), Size(w*.27f,h*.105f), CornerRadius(w*.025f))
-        drawRoundRect(Color(0xFF45C8FF), Offset(w*.535f,h*.17f), Size(w*.075f,h*.045f), CornerRadius(w*.012f))
-        drawRoundRect(Color(0xFFFF667A), Offset(w*.425f,h*.18f), Size(w*.075f,h*.018f), CornerRadius(w*.008f))
-        drawRoundRect(Color(0xFFFF667A), Offset(w*.453f,h*.151f), Size(w*.018f,h*.075f), CornerRadius(w*.008f))
-        drawCircle(Color(0xFF18344B), w*.022f, Offset(w*.425f,h*.265f))
-        drawCircle(Color(0xFF18344B), w*.022f, Offset(w*.575f,h*.265f))
-        drawCircle(Color(0xFF9CC7D9), w*.009f, Offset(w*.425f,h*.265f))
-        drawCircle(Color(0xFF9CC7D9), w*.009f, Offset(w*.575f,h*.265f))
-        // Side modules and lower silver jaw.
-        drawRoundRect(Color(0xFF20D7D0), Offset(w*.035f,h*.34f), Size(w*.13f,h*.29f), CornerRadius(w*.055f))
-        drawRoundRect(Color(0xFF20D7D0), Offset(w*.835f,h*.34f), Size(w*.13f,h*.29f), CornerRadius(w*.055f))
-        drawRoundRect(Color(0xFF183654), Offset(w*.055f,h*.37f), Size(w*.09f,h*.23f), CornerRadius(w*.04f))
-        drawRoundRect(Color(0xFF183654), Offset(w*.855f,h*.37f), Size(w*.09f,h*.23f), CornerRadius(w*.04f))
-        drawRoundRect(Color(0xFFB9CBD5), Offset(w*.32f,h*.73f), Size(w*.36f,h*.055f), CornerRadius(w*.025f))
-        drawCircle(Color(0xFF45C8FF), w*.018f, Offset(w*.5f,h*.81f))
-    }
-}
-
-@Composable private fun ChoiceCard(title:String, selected:String, options:List<String>, onSelect:(String)->Unit) {
-    CardBox {
-        Text(title, color=White, fontWeight=FontWeight.Bold)
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            options.forEach { option ->
-                FilterChip(selected==option, onClick={onSelect(option)}, label={Text(option)}, colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Blue.copy(.22f), selectedLabelColor=White))
-            }
-        }
-    }
-}
-
-@Composable private fun LiveClockCard() {
-    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowMillis = System.currentTimeMillis()
-            delay(1000)
-        }
-    }
-    val clock = java.util.Calendar.getInstance().apply { timeInMillis = nowMillis }
-    val hour = clock.get(java.util.Calendar.HOUR_OF_DAY)
-    val minute = clock.get(java.util.Calendar.MINUTE)
-    val second = clock.get(java.util.Calendar.SECOND)
-    val digital = String.format(Locale.US, "%02d:%02d:%02d", hour, minute, second)
-        .map { ch -> if (ch in '0'..'9') ('۰'.code + ch.code - '0'.code).toChar() else ch }.joinToString("")
-    val jalaliToday = JalaliDate.from(java.util.Date(nowMillis))
-    CardBox(border=Teal.copy(.55f), background=Color(0xFF102B46)) {
-        Text("ساعت محلی دستگاه", color=Blue, fontWeight=FontWeight.Bold, fontSize=12.sp)
-        Box(Modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
-            Canvas(Modifier.size(190.dp)) {
-                val c = Offset(size.width / 2f, size.height / 2f)
-                val radius = size.minDimension * .43f
-                drawCircle(Color(0xFF173F5F), radius, c)
-                drawCircle(Teal.copy(alpha=.65f), radius, c, style=androidx.compose.ui.graphics.drawscope.Stroke(width=3.dp.toPx()))
-                for (tick in 0 until 60) {
-                    val angle = Math.PI * tick / 30.0 - Math.PI / 2.0
-                    val major = tick % 5 == 0
-                    val outer = radius * .91f
-                    val inner = radius * if (major) .78f else .86f
-                    val start = Offset(c.x + kotlin.math.cos(angle).toFloat() * inner, c.y + kotlin.math.sin(angle).toFloat() * inner)
-                    val end = Offset(c.x + kotlin.math.cos(angle).toFloat() * outer, c.y + kotlin.math.sin(angle).toFloat() * outer)
-                    drawLine(if (major) Blue else Muted.copy(alpha=.65f), start, end, strokeWidth=if (major) 2.5.dp.toPx() else 1.dp.toPx())
-                }
-                val secondAngle = Math.PI * second / 30.0 - Math.PI / 2.0
-                val minuteAngle = Math.PI * (minute + second / 60.0) / 30.0 - Math.PI / 2.0
-                val hourAngle = Math.PI * ((hour % 12) + minute / 60.0) / 6.0 - Math.PI / 2.0
-                fun hand(angle: Double, length: Float, color: Color, width: Float) {
-                    drawLine(color, c, Offset(c.x + kotlin.math.cos(angle).toFloat() * length, c.y + kotlin.math.sin(angle).toFloat() * length), strokeWidth=width, cap=androidx.compose.ui.graphics.StrokeCap.Round)
-                }
-                hand(hourAngle, radius * .48f, White, 5.dp.toPx())
-                hand(minuteAngle, radius * .68f, Blue, 3.5.dp.toPx())
-                hand(secondAngle, radius * .78f, Teal, 1.5.dp.toPx())
-                drawCircle(Gold, 4.dp.toPx(), c)
-            }
-        }
-        Text(digital, color=White, fontSize=28.sp, fontWeight=FontWeight.Bold, letterSpacing=2.sp, modifier=Modifier.fillMaxWidth(), textAlign=TextAlign.Center)
-        Text("${jalaliToday.formatted()}  •  ساعت ۲۴ ساعته", color=Muted, fontSize=11.sp, modifier=Modifier.fillMaxWidth(), textAlign=TextAlign.Center)
-    }
-}
-
-@Composable private fun CalendarPage() {
-    val context=LocalContext.current
-    val today=JalaliDate.today()
-    val shiftRepository=remember(context) { ShiftRepository(context) }
-    val workplaceRepository=remember(context) { WorkplaceRepository(context) }
-    var entries by remember(context) { mutableStateOf(shiftRepository.getAll()) }
-    val workplaces=remember(context) { workplaceRepository.getAll() }
-    var year by remember { mutableIntStateOf(today.year) }
-    var month by remember { mutableIntStateOf(today.month) }
-    var selectedDay by remember { mutableIntStateOf(today.day) }
-    val names=listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
-    val count=JalaliDate.daysInMonth(year,month)
-    val monthStart=remember(year,month) {
-        IcuCalendar.getInstance(IcuTimeZone.getDefault(), ULocale("fa_IR@calendar=persian")).apply {
-            clear()
-            isLenient=false
-            set(IcuCalendar.YEAR,year)
-            set(IcuCalendar.MONTH,month-1)
-            set(IcuCalendar.DAY_OF_MONTH,1)
-            set(IcuCalendar.HOUR_OF_DAY,12)
-        }
-    }
-    val firstDayOffset=monthStart.get(IcuCalendar.DAY_OF_WEEK)%7
-    val rowCount=(firstDayOffset+count+6)/7
-    val selectedDate="%04d/%02d/%02d".format(Locale.ROOT,year,month,selectedDay)
-    val selectedEntries=entries.filter { it.jalaliDate==selectedDate }
-        .sortedBy { it.start }
-    val workplaceById=workplaces.associateBy { it.id }
-    val entriesByDate=entries.groupBy { it.jalaliDate }
-    fun moveMonth(delta:Int) {
-        val absolute=year*12+(month-1)+delta
-        year=absolute/12
-        month=absolute%12+1
-        selectedDay=1
-    }
-    Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
-        PageTitle("تقویم کاری", "تقویم شمسی • نمایش ۲۴ ساعته")
-        LiveClockCard()
-        CardBox {
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Text("‹", Modifier.clickable { moveMonth(-1) }.padding(10.dp), color=Blue, fontSize=25.sp)
-                Spacer(Modifier.weight(1f))
-                Text("${names[month-1]} $year", color=White, fontSize=18.sp, fontWeight=FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Text("›", Modifier.clickable { moveMonth(1) }.padding(10.dp), color=Blue, fontSize=25.sp)
-            }
-            val weekdays=listOf("ش","ی","د","س","چ","پ","ج")
-            Row(Modifier.fillMaxWidth()) { weekdays.forEach { Text(it, Modifier.weight(1f), color=Gold, textAlign=TextAlign.Center, fontSize=12.sp, fontWeight=FontWeight.Bold) } }
-            for(row in 0 until rowCount) {
-                Row(Modifier.fillMaxWidth()) {
-                    for(col in 0..6) {
-                        val day=row*7+col-firstDayOffset+1
-                        Box(Modifier.weight(1f).padding(2.dp).height(48.dp), contentAlignment=Alignment.Center) {
-                            if(day in 1..count) {
-                                val dateKey="%04d/%02d/%02d".format(Locale.ROOT,year,month,day)
-                                val dayEntries=entriesByDate[dateKey].orEmpty()
-                                val isToday=year==today.year && month==today.month && day==today.day
-                                val isSelected=day==selectedDay
-                                Surface(
-                                    modifier=Modifier.size(36.dp).clickable { selectedDay=day },
-                                    shape=CircleShape,
-                                    color=when { isSelected -> Blue; isToday -> Blue.copy(alpha=.24f); else -> Panel2.copy(alpha=.55f) },
-                                    border=if(isSelected) BorderStroke(1.dp,Teal) else null
-                                ) {
-                                    Box(contentAlignment=Alignment.Center) {
-                                        Text(day.toString(), color=if(isSelected) Navy else White, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
-                                    }
-                                }
-                                if(dayEntries.isNotEmpty()) {
-                                    Row(Modifier.align(Alignment.BottomCenter).padding(bottom=1.dp), horizontalArrangement=Arrangement.spacedBy(2.dp)) {
-                                        dayEntries.take(3).forEach { entry ->
-                                            val workplace=workplaceById[entry.workplaceId]
-                                            val dotColor=if(workplace?.category==WorkplaceCategory.EMERGENCY_115) Red else Teal
-                                            Box(Modifier.size(5.dp).background(dotColor,CircleShape))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            Row(horizontalArrangement=Arrangement.spacedBy(14.dp), verticalAlignment=Alignment.CenterVertically) {
-                Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Box(Modifier.size(7.dp).background(Red,CircleShape)); Text("اورژانس ۱۱۵",color=Muted,fontSize=9.sp)
-                }
-                Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Box(Modifier.size(7.dp).background(Teal,CircleShape)); Text("درمانگاه / سایر",color=Muted,fontSize=9.sp)
-                }
-            }
-        }
-        CardBox {
-            Text("برنامهٔ ${selectedDay} ${names[month-1]}", color=Blue, fontWeight=FontWeight.Bold)
-            if(selectedEntries.isEmpty()) {
-                Text("برای این روز شیفتی ثبت نشده است.", color=Muted, fontSize=11.sp)
-            } else {
-                selectedEntries.forEach { entry ->
-                    val workplace=workplaceById[entry.workplaceId]
-                    val nonWorking=entry.code==ShiftCode.OFF || entry.code==ShiftCode.H || entry.code==ShiftCode.S
-                    Divider(color=Panel2)
-                    Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                        Text("${workplace?.name ?: "محل کار"}  •  ${entry.code.name}",color=White,fontWeight=FontWeight.Bold,fontSize=12.sp)
-                        Text(
-                            if(nonWorking) "غیرکاری / مرخصی" else "${entry.start} تا ${entry.end}",
-                            color=if(workplace?.category==WorkplaceCategory.EMERGENCY_115) Red else Teal,
-                            fontSize=12.sp
-                        )
-                        if(!nonWorking && entry.end<=entry.start) {
-                            Text("پایان در روز بعد • ${entry.end} فردا • ${String.format(Locale.ROOT, "%.1f", ShiftCalculator.duration(entry).netMinutes/60.0)} ساعت پیوسته",color=Gold,fontSize=10.sp)
-                        } else if(!nonWorking) {
-                            Text("مدت کار: ${ShiftCalculator.duration(entry).netMinutes/60.0} ساعت",color=Muted,fontSize=10.sp)
-                        }
-                    }
-                }
-            }
-            TextButton(onClick={ entries=shiftRepository.getAll() }) { Text("به‌روزرسانی برنامه",color=Blue) }
+            Text("دستورهای پایهٔ قابل اجرا", color=Gold, fontWeight=FontWeight.Bold)
+            Text("«تقویم»، «برنامه شیفت»، «ثبت شیفت»، «محل‌های کار»، «اورژانس ۱۱۵»، «تنظیمات» و «خانه».", color=Muted, fontSize=11.sp)
+            Text("فرمان‌های پیچیده، ثبت مستقیم شیفت از گفتار و پاسخ‌گویی هوشمند در مراحل بعدی توسعه تکمیل می‌شوند.",color=Muted,fontSize=10.sp)
         }
     }
 }
