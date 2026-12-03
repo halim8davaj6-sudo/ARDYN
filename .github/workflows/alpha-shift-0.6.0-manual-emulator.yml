@@ -51,7 +51,14 @@ jobs:
           echo "$SDK/emulator" >> "$GITHUB_PATH"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          AVD_HOME="$RUNNER_TEMP/android-avd"
+          mkdir -p "$AVD_HOME"
+          export ANDROID_AVD_HOME="$AVD_HOME"
+          echo "ANDROID_AVD_HOME=$AVD_HOME" >> "$GITHUB_ENV"
           echo "no" | "$AVDMANAGER" create avd --force --name alpha-ci-avd --package "system-images;android-35;google_atd;x86_64" --device "pixel_2"
+          test -s "$ANDROID_AVD_HOME/alpha-ci-avd.ini"
+          echo "Created AVD at $ANDROID_AVD_HOME/alpha-ci-avd.ini"
+          emulator -list-avds
 
       - name: Boot emulator and run Android Keystore migration tests
         shell: bash
