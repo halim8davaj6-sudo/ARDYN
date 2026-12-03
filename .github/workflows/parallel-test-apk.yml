@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - alpha-shift-parallel-test-install
+  workflow_dispatch:
 
 concurrency:
   group: alpha-shift-parallel-test-install
