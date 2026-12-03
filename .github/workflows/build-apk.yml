@@ -79,6 +79,7 @@ jobs:
           echo "::error::Could not install Android 35 system image after 3 attempts."
           exit 1
       - name: Run Android Keystore migration test
+        timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -88,7 +89,19 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 900
           disable-animations: true
-          script: gradle --no-daemon --console=plain connectedDebugAndroidTest
+          script: |
+            set +e
+            echo "Checking connected Android emulator..."
+            adb devices -l
+            timeout 12m gradle --no-daemon --console=plain --stacktrace connectedDebugAndroidTest
+            test_status=$?
+            if [ "$test_status" -ne 0 ]; then
+              echo "::error::Android Keystore migration test failed or timed out (exit $test_status). Capturing emulator diagnostics."
+              adb devices -l || true
+              adb shell getprop sys.boot_completed || true
+              adb logcat -d -t 4000 || true
+            fi
+            exit "$test_status"
       - name: Prepare stable ALPHA Shift signing key
         shell: bash
         run: |
