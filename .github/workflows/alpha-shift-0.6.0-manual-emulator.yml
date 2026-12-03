@@ -46,7 +46,7 @@ jobs:
           test -x "$SDKMANAGER"
           test -x "$AVDMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "system-images;android-35;google_atd;x86_64"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "platforms;android-35" "system-images;android-35;google_atd;x86_64"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "$SDK/emulator" >> "$GITHUB_PATH"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
