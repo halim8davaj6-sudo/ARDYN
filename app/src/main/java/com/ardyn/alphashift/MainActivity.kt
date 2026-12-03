@@ -1613,7 +1613,19 @@ private fun AlphaShiftApp() {
 }
 
 @Composable private fun CardBox(border:Color=Color.Transparent, background:Color=Panel, content:@Composable ColumnScope.()->Unit) {
-    Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(20.dp), colors=CardDefaults.cardColors(containerColor=background), border=BorderStroke(1.dp,border)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement=Arrangement.spacedBy(10.dp), content=content)
+    Card(
+        modifier=Modifier.fillMaxWidth(),
+        shape=RoundedCornerShape(20.dp),
+        colors=CardDefaults.cardColors(containerColor=background),
+        border=BorderStroke(1.dp,border),
+        elevation=CardDefaults.cardElevation(defaultElevation=5.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(background, Panel2.copy(alpha=.96f))))
+                .padding(16.dp),
+            verticalArrangement=Arrangement.spacedBy(10.dp),
+            content=content
+        )
     }
 }
