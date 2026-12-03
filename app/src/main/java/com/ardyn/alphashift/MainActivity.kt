@@ -172,6 +172,7 @@ private fun AlphaShiftApp() {
     val workplaceRepository = remember(context) { WorkplaceRepository(context) }
     var workplaces by remember { mutableStateOf(workplaceRepository.getAll()) }
     var tab by remember { mutableIntStateOf(0) }
+    var returnTab by remember { mutableIntStateOf(0) }
     var workplace by remember { mutableStateOf<Workplace?>(null) }
     var avatar by remember { mutableStateOf("مرد") }
     var voice by remember { mutableStateOf("زن") }
@@ -179,7 +180,7 @@ private fun AlphaShiftApp() {
     BackHandler(enabled = workplace != null || tab != 0) {
         if (workplace != null) {
             workplace = null
-            tab = 0
+            tab = returnTab
         } else {
             tab = 0
         }
@@ -190,15 +191,36 @@ private fun AlphaShiftApp() {
                 Column(Modifier.fillMaxSize()) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=12.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
                         Header()
-                        if (workplace != null) WorkplacePage(workplace!!, workplaces) { workplace=null; tab=0 }
+                        if (workplace != null || tab != 0) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        if (workplace != null) {
+                                            workplace = null
+                                            tab = returnTab
+                                        } else {
+                                            tab = 0
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) { Text("← بازگشت") }
+                                Button(
+                                    onClick = { workplace = null; tab = 0 },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) { Text("⌂ خانه") }
+                            }
+                        }
+                        if (workplace != null) WorkplacePage(workplace!!, workplaces) { workplace=null; tab=returnTab }
                         else when(tab) {
-                            0 -> HomePage(workplaces.filter { it.isEnabled }, onOpen={ workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1})
-                            1 -> WorkplacesPage(workplaces, onOpen={workplace=it})
+                            0 -> HomePage(workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1})
+                            1 -> WorkplacesPage(workplaces, onOpen={ returnTab=1; workplace=it })
                             2 -> AssistantPage(avatar, {avatar=it}, voice, {voice=it}, continuous, {continuous=it})
                             3 -> CalendarPage()
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
-                        Text("ALPHA SHIFT  •  نسخه 0.4.6  •  دستیار هوشمند مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
+                        Text("ALPHA SHIFT  •  نسخه 0.5.0  •  دستیار هوشمند مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
                     BottomBar(tab) { tab=it; workplace=null }
                 }
