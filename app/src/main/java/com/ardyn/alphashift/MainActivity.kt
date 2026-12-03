@@ -220,7 +220,7 @@ private fun AlphaShiftApp() {
                             3 -> CalendarPage()
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
-                        Text("ALPHA SHIFT  •  نسخه 0.5.0  •  دستیار هوشمند مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
+                        Text("ALPHA SHIFT  •  نسخه 0.6.0  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
                     BottomBar(tab) { tab=it; workplace=null }
                 }
@@ -349,95 +349,141 @@ private fun AlphaShiftApp() {
             delay(1000)
         }
     }
-    Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        CardBox(
-            border=Teal.copy(.65f),
-            background=Color(0xFF102E52)
-        ) {
+    val emergency=workplaces.firstOrNull { it.category==WorkplaceCategory.EMERGENCY_115 }
+    val clinic=workplaces.firstOrNull { it.category==WorkplaceCategory.SOCIAL_SECURITY_CLINIC }
+    Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
+        // Hero panel: redesigned from the approved futuristic dashboard reference.
+        CardBox(border=Teal.copy(.72f), background=Color(0xFF102E52)) {
             Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    Text("سلام، خوش آمدی", color=White, fontSize=22.sp, fontWeight=FontWeight.Bold)
-                    Text("همراه هوشمند مدیریت شیفت‌های تو", color=Muted, fontSize=11.sp)
-                    Surface(shape=RoundedCornerShape(50), color=Teal.copy(.13f), border=BorderStroke(1.dp,Teal.copy(.45f))) {
-                        Text("ALPHA  •  آماده همراهی", Modifier.padding(horizontal=10.dp, vertical=5.dp), color=Teal, fontSize=10.sp, fontWeight=FontWeight.Bold)
+                    Text("سلام، خوش آمدی", color=White, fontSize=21.sp, fontWeight=FontWeight.Bold)
+                    Text("من آلفا هستم؛ همراه هوشمند شیفت‌های تو", color=Muted, fontSize=11.sp)
+                    Surface(shape=RoundedCornerShape(50), color=Teal.copy(.15f), border=BorderStroke(1.dp,Teal.copy(.5f))) {
+                        Text("●  آماده همراهی", Modifier.padding(horizontal=11.dp, vertical=6.dp), color=Teal, fontSize=10.sp, fontWeight=FontWeight.Bold)
+                    }
+                    Text("امروز  ${today.formatted()}", color=Gold, fontSize=11.sp, fontWeight=FontWeight.SemiBold)
+                }
+                Box(Modifier.size(112.dp).background(Brush.radialGradient(listOf(Teal.copy(.28f),Blue.copy(.16f),Violet.copy(.10f),Color.Transparent)),CircleShape), contentAlignment=Alignment.Center) {
+                    RobotAvatar(94.dp)
+                }
+            }
+        }
+        // Live date and time strip.
+        CardBox(border=Blue.copy(.55f), background=Color(0xFF102642)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    Text("ساعت و تقویم زنده", color=Teal, fontSize=11.sp, fontWeight=FontWeight.Bold)
+                    Text(liveClock, color=White, fontSize=29.sp, fontWeight=FontWeight.Black, letterSpacing=2.sp)
+                    Text("تقویم شمسی  •  نمایش ۲۴ ساعته", color=Muted, fontSize=10.sp)
+                }
+                Surface(shape=RoundedCornerShape(16.dp), color=Blue.copy(.16f), border=BorderStroke(1.dp,Blue.copy(.35f))) {
+                    Column(Modifier.padding(horizontal=14.dp, vertical=10.dp), horizontalAlignment=Alignment.CenterHorizontally) {
+                        Text(today.day.toString(), color=White, fontSize=25.sp, fontWeight=FontWeight.Bold)
+                        Text("روز ماه", color=Muted, fontSize=9.sp)
                     }
                 }
-                Box(
-                    Modifier.size(112.dp)
-                        .background(Brush.radialGradient(listOf(Teal.copy(.22f),Blue.copy(.12f),Color.Transparent)), CircleShape),
-                    contentAlignment=Alignment.Center
-                ) { RobotAvatar(92.dp) }
             }
         }
-        CardBox(border=Blue.copy(.65f), background=Panel) {
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Text("امروز • تقویم شمسی", color=Teal, fontSize=12.sp, fontWeight=FontWeight.Bold)
-                    Text(today.formatted(), color=White, fontSize=25.sp, fontWeight=FontWeight.Bold)
-                    Text("ساعت زنده  $liveClock  •  قالب ۲۴ ساعته", color=Muted, fontSize=11.sp, fontWeight=FontWeight.SemiBold)
+        // Assistant entry point is a real navigation action.
+        Card(onClick=onAssistant, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(19.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF172B50)), border=BorderStroke(1.dp,Violet.copy(.65f))) {
+            Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(11.dp)) {
+                Box(Modifier.size(43.dp).background(Violet.copy(.18f),CircleShape),contentAlignment=Alignment.Center) { Text("α",color=Violet,fontSize=27.sp,fontWeight=FontWeight.Bold) }
+                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text("دستیار هوشمند ALPHA", color=White, fontSize=14.sp, fontWeight=FontWeight.Bold)
+                    Text("ثبت سریع، پرسش و مدیریت برنامه", color=Muted, fontSize=10.sp)
                 }
-                Surface(shape=CircleShape, color=Blue.copy(.16f), border=BorderStroke(1.dp,Blue.copy(.35f))) {
-                    Text("◷", Modifier.padding(14.dp), color=Blue, fontSize=27.sp)
-                }
+                Text("ورود  ‹", color=Teal, fontSize=11.sp, fontWeight=FontWeight.Bold)
             }
         }
-        CardBox(border=Violet.copy(.55f)) {
-            Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                    Text("دستیار هوشمند ALPHA", color=White, fontWeight=FontWeight.Bold, fontSize=15.sp)
-                    Text("گفتگو، ثبت سریع و کمک در برنامه‌ریزی", color=Muted, fontSize=10.sp)
-                }
-                Button(onClick=onAssistant, colors=ButtonDefaults.buttonColors(containerColor=Blue), contentPadding=PaddingValues(horizontal=16.dp, vertical=8.dp)) {
-                    Text("شروع گفتگو", color=Color.White, fontSize=11.sp)
-                }
-            }
-        }
-        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            Card(
-                onClick=onCalendar,
-                modifier=Modifier.weight(1f),
-                shape=RoundedCornerShape(18.dp),
-                colors=CardDefaults.cardColors(containerColor=Panel),
-                border=BorderStroke(1.dp, Blue.copy(.55f))
-            ) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    Text("▦", color=Blue, fontSize=24.sp)
-                    Text("تقویم کاری", color=White, fontSize=13.sp, fontWeight=FontWeight.Bold)
-                    Text("برنامه و شیفت‌ها", color=Muted, fontSize=10.sp)
-                }
-            }
-            Card(
-                onClick=onWorkplaces,
-                modifier=Modifier.weight(1f),
-                shape=RoundedCornerShape(18.dp),
-                colors=CardDefaults.cardColors(containerColor=Panel),
-                border=BorderStroke(1.dp, Teal.copy(.55f))
-            ) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    Text("✚", color=Teal, fontSize=24.sp)
-                    Text("محل‌های خدمت", color=White, fontSize=13.sp, fontWeight=FontWeight.Bold)
-                    Text("مدیریت دو محل کار", color=Muted, fontSize=10.sp)
-                }
-            }
-        }
+        // Workplaces summary, linked to the existing workplace pages.
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("محل‌های خدمت", color=White, fontSize=17.sp, fontWeight=FontWeight.Bold)
+            Text("محل‌های خدمت من", color=White, fontSize=16.sp, fontWeight=FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Text("${workplaces.size} محل فعال", color=Gold, fontSize=10.sp)
         }
-        if(workplaces.isEmpty()) Text("هنوز محل کاری فعال نشده است؛ از تنظیمات یک محل اضافه یا فعال کن.", color=Muted, fontSize=12.sp)
-        workplaces.forEach { wp -> WorkplaceTile(wp) { onOpen(wp) } }
-        CardBox(border=Violet.copy(.35f)) {
-            Text("نمای کلی", color=Teal, fontWeight=FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
-                MiniMetric(workplaces.size.toString(), "محل کار", Blue)
-                MiniMetric("۲۴", "ساعت", Gold)
-                MiniMetric("شمسی", "تقویم", Teal)
+        Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+            HomeWorkplaceCard("اورژانس ۱۱۵", "پایگاه عملیاتی", emergency!=null, Red, Modifier.weight(1f)) {
+                if(emergency!=null) onOpen(emergency) else onWorkplaces()
+            }
+            HomeWorkplaceCard("درمانگاه", "تأمین اجتماعی", clinic!=null, Teal, Modifier.weight(1f)) {
+                if(clinic!=null) onOpen(clinic) else onWorkplaces()
+            }
+        }
+        // Main shortcuts retain only implemented destinations.
+        Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+            HomeShortcut("تقویم شیفت‌ها","مشاهده و ثبت برنامه","▦",Blue,Modifier.weight(1f),onCalendar)
+            HomeShortcut("مدیریت محل‌ها","تنظیم محل‌های خدمت","✚",Teal,Modifier.weight(1f),onWorkplaces)
+        }
+        // Qabus Tower identity banner: native vector-like drawing, not a static placeholder.
+        QabusTowerBanner()
+        CardBox(border=Violet.copy(.38f)) {
+            Text("نمای کلی داشبورد", color=Teal, fontWeight=FontWeight.Bold, fontSize=13.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceAround) {
+                MiniMetric(workplaces.size.toString(),"محل کار",Blue)
+                MiniMetric("شمسی","تقویم",Teal)
+                MiniMetric("۲۴","ساعت",Gold)
             }
         }
     }
 }
 
+@Composable private fun HomeWorkplaceCard(title:String, subtitle:String, active:Boolean, accent:Color, modifier:Modifier, onClick:()->Unit) {
+    Card(onClick=onClick, modifier=modifier, shape=RoundedCornerShape(17.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF132D49)), border=BorderStroke(1.dp,accent.copy(.55f))) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).background(accent,CircleShape))
+                Spacer(Modifier.width(6.dp))
+                Text(if(active) "فعال" else "تنظیم نشده", color=if(active) accent else Muted, fontSize=9.sp)
+            }
+            Text(title, color=White, fontSize=13.sp, fontWeight=FontWeight.Bold)
+            Text(subtitle, color=Muted, fontSize=9.sp)
+            Text("مشاهده  ‹", color=accent, fontSize=10.sp, fontWeight=FontWeight.Bold)
+        }
+    }
+}
+
+@Composable private fun HomeShortcut(title:String, subtitle:String, symbol:String, accent:Color, modifier:Modifier, onClick:()->Unit) {
+    Card(onClick=onClick, modifier=modifier, shape=RoundedCornerShape(17.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF122943)), border=BorderStroke(1.dp,accent.copy(.48f))) {
+        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Text(symbol,color=accent,fontSize=24.sp,fontWeight=FontWeight.Bold)
+            Text(title,color=White,fontSize=12.sp,fontWeight=FontWeight.Bold)
+            Text(subtitle,color=Muted,fontSize=9.sp)
+        }
+    }
+}
+
+@Composable private fun QabusTowerBanner() {
+    CardBox(border=Gold.copy(.55f), background=Color(0xFF102642)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Text("ALPHA  •  همراه همیشگی تو", color=Gold, fontSize=10.sp, fontWeight=FontWeight.Bold)
+                Text("از گنبدکاووس، تا تمام لحظه‌های زندگی", color=White, fontSize=12.sp, fontWeight=FontWeight.Bold)
+                Text("هوشمندانه برنامه‌ریزی کن؛ با آرامش پیش برو", color=Muted, fontSize=9.sp)
+            }
+            Canvas(Modifier.width(90.dp).height(112.dp)) {
+                val cx=size.width/2f
+                val base=size.height*.91f
+                val towerColor=Color(0xFFE7B86E)
+                val dark=Color(0xFF8C6238)
+                drawRoundRect(dark,Offset(cx-size.width*.25f,base-size.height*.66f),Size(size.width*.50f,size.height*.66f),CornerRadius(size.width*.04f))
+                // Tapered brick tower silhouette and stepped crown.
+                for(i in 0..7) {
+                    val y=base-size.height*(.66f-i*.073f)
+                    val half=size.width*(.25f-i*.012f)
+                    drawLine(towerColor,Offset(cx-half,y),Offset(cx+half,y),strokeWidth=2.dp.toPx())
+                }
+                drawRoundRect(towerColor,Offset(cx-size.width*.19f,base-size.height*.78f),Size(size.width*.38f,size.height*.12f),CornerRadius(3.dp.toPx()))
+                drawRoundRect(dark,Offset(cx-size.width*.12f,base-size.height*.88f),Size(size.width*.24f,size.height*.10f),CornerRadius(3.dp.toPx()))
+                drawLine(towerColor,Offset(cx,base-size.height*.99f),Offset(cx,base-size.height*.88f),strokeWidth=3.dp.toPx())
+                drawLine(towerColor,Offset(cx-size.width*.30f,base),Offset(cx+size.width*.30f,base),strokeWidth=3.dp.toPx())
+                for(i in 0..4) {
+                    val y=base-size.height*(.12f+i*.105f)
+                    drawRoundRect(Color(0xFF0A2038),Offset(cx-size.width*.035f,y),Size(size.width*.07f,size.height*.055f),CornerRadius(2.dp.toPx()))
+                }
+            }
+        }
+    }
+}
 @Composable private fun WorkplacesPage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit) {
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
         PageTitle("محل‌های کار", "یک شغل، دو شغل یا هر تعداد محل کاری که نیاز داری")
