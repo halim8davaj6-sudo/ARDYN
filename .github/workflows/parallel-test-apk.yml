@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: alpha-shift-0-4-5-apk
+  group: alpha-shift-0-4-6-apk
   cancel-in-progress: false
 
 jobs:
@@ -37,7 +37,7 @@ jobs:
           test -n "$AAPT"
           test -n "$APKSIGNER"
           BADGING="$("$AAPT" dump badging "$APK")"
-          echo "$BADGING" | grep -F "package: name='com.ardyn.alphashift' versionCode='17' versionName='0.4.6'"
+          echo "$BADGING" | grep -F "package: name='com.ardyn.alphashift' versionCode='18' versionName='0.4.6'"
           if echo "$BADGING" | grep -Fq "com.ardyn.alphashift.test"; then
             echo "Test package suffix is not allowed in the user APK" >&2
             exit 1
