@@ -35,7 +35,6 @@ android {
 
     buildTypes {
         getByName("debug") {
-            applicationIdSuffix = ".test"
             if (hasStableSigning) {
                 signingConfig = signingConfigs.getByName("stableDebug")
             }
