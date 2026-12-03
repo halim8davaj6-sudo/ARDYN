@@ -32,8 +32,21 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Run JVM unit tests
-        run: gradle --no-daemon --console=plain --stacktrace testDebugUnitTest
+      - name: Run JVM unit tests with dependency retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "JVM unit-test attempt $attempt/3"
+            if gradle --no-daemon --console=plain --stacktrace testDebugUnitTest; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "::error::JVM unit tests failed after three attempts."
+          exit 1
 
       - name: Install Android SDK image and create AVD
         shell: bash
