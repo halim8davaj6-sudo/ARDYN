@@ -415,7 +415,7 @@ private fun AlphaShiftApp() {
         }
 
         // Time/date and today's shift occupy the right-hand information rail in the reference.
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.Stretch) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             Card(modifier=Modifier.weight(1f),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF092C72)),border=BorderStroke(1.2.dp,electric.copy(.85f))) {
                 Column(Modifier.fillMaxWidth().padding(10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
                     Text(liveClock,color=glow,fontSize=27.sp,fontWeight=FontWeight.Black)
