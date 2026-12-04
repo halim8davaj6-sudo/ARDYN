@@ -38,6 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.geometry.Offset
@@ -385,12 +388,26 @@ private fun AlphaShiftApp() {
     val deep=Color(0xFF071A49)
     val cardBrush=Brush.linearGradient(listOf(Color(0xFF0754A9),Color(0xFF102B70),Color(0xFF241A68)))
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val dashboardScale = (maxHeight / 900.dp).coerceIn(0.68f, 1f)
         Column(
-        Modifier.fillMaxWidth().graphicsLayer {
-            scaleY = dashboardScale
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
-        }
+        Modifier.fillMaxWidth()
+            .layout { measurable, constraints ->
+                // Measure the full dashboard at its natural height, then scale its
+                // rendered height to the actual viewport. The layout reports the
+                // scaled height to its parent, so the home screen does not retain
+                // an invisible, unscaled scroll/overflow area.
+                val contentConstraints = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+                val placeable = measurable.measure(contentConstraints)
+                val scale = if (constraints.hasBoundedHeight && placeable.height > constraints.maxHeight && placeable.height > 0) {
+                    constraints.maxHeight.toFloat() / placeable.height.toFloat()
+                } else 1f
+                val scaledHeight = (placeable.height * scale).roundToInt()
+                layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(scaledHeight)) {
+                    placeable.placeWithLayer(0, 0) {
+                        scaleY = scale
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                    }
+                }
+            }
             .background(Brush.verticalGradient(listOf(Color(0xFF041B4B),Color(0xFF063A86),Color(0xFF11184C))),RoundedCornerShape(28.dp))
             .padding(9.dp),
         verticalArrangement=Arrangement.spacedBy(9.dp)
