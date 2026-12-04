@@ -37,6 +37,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.geometry.Offset
@@ -197,7 +198,7 @@ private fun AlphaShiftApp() {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Surface(Modifier.fillMaxSize(), color=Navy) {
                 Column(Modifier.fillMaxSize()) {
-                    Column(Modifier.weight(1f).fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF0A2344), Color(0xFF091A35), Color(0xFF101A3A)))).verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=12.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f).fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF0A2344), Color(0xFF091A35), Color(0xFF101A3A)))).then(if (workplace == null && tab == 0) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(horizontal=16.dp, vertical=8.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
                         if (workplace != null || tab != 0) Header()
                         if (workplace != null || tab != 0) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -228,7 +229,7 @@ private fun AlphaShiftApp() {
                             3 -> CalendarPage(workplaces, onOpen={ returnTab=3; workplace=it; tab=1 })
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
-                        Text("ALPHA SHIFT  •  نسخه 0.6.4  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
+                        if (tab != 0 || workplace != null) Text("ALPHA SHIFT  •  نسخه 0.6.5  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
                     BottomBar(tab) { tab=it; workplace=null }
                 }
@@ -383,8 +384,13 @@ private fun AlphaShiftApp() {
     val electric=Color(0xFF087BFF)
     val deep=Color(0xFF071A49)
     val cardBrush=Brush.linearGradient(listOf(Color(0xFF0754A9),Color(0xFF102B70),Color(0xFF241A68)))
-    Column(
-        Modifier.fillMaxWidth()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val dashboardScale = (maxHeight / 900.dp).coerceIn(0.68f, 1f)
+        Column(
+        Modifier.fillMaxWidth().graphicsLayer {
+            scaleY = dashboardScale
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+        }
             .background(Brush.verticalGradient(listOf(Color(0xFF041B4B),Color(0xFF063A86),Color(0xFF11184C))),RoundedCornerShape(28.dp))
             .padding(9.dp),
         verticalArrangement=Arrangement.spacedBy(9.dp)
@@ -551,6 +557,7 @@ private fun AlphaShiftApp() {
         }
         QabusTowerBanner()
         Text("ALPHA Shift  •  همراه هوشمند مدیریت شیفت",Modifier.fillMaxWidth(),color=glow.copy(.85f),fontSize=8.sp,textAlign=TextAlign.Center)
+        }
     }
 }
 
