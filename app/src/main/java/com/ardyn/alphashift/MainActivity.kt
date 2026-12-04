@@ -366,6 +366,17 @@ private fun AlphaShiftApp() {
     val todayEntries=entries.filter { it.jalaliDate==todayText }.sortedBy { it.start }
     val monthPrefix=todayText.substringBeforeLast("/")
     val monthEntries=entries.filter { it.jalaliDate.startsWith(monthPrefix+"/") }
+    val monthEntriesByDay=monthEntries.groupBy { it.jalaliDate.substringAfterLast("/").toIntOrNull() ?: 0 }
+    val monthDayCount=JalaliDate.daysInMonth(today.year,today.month)
+    val firstWeekdayOffset=remember(today.year,today.month) {
+        val monthCalendar=IcuCalendar.getInstance(IcuTimeZone.getDefault(),ULocale("fa_IR@calendar=persian"))
+        monthCalendar.clear()
+        monthCalendar.set(IcuCalendar.YEAR,today.year)
+        monthCalendar.set(IcuCalendar.MONTH,today.month-1)
+        monthCalendar.set(IcuCalendar.DAY_OF_MONTH,1)
+        (monthCalendar.get(IcuCalendar.DAY_OF_WEEK)-IcuCalendar.SATURDAY+7)%7
+    }
+    val calendarWeekCount=(firstWeekdayOffset+monthDayCount+6)/7
     val monthMinutes=monthEntries.sumOf { runCatching { it.durationMinutes() }.getOrDefault(0) }
     val nextEntry=entries.filter { it.jalaliDate>=todayText }.minByOrNull { it.jalaliDate+it.start }
     val glow=Color(0xFF16DDF4)
@@ -455,20 +466,47 @@ private fun AlphaShiftApp() {
                             }
                         }
                     }
-                    if(monthEntries.isEmpty()) {
-                        Text("هنوز شیفتی برای این ماه ثبت نشده است.",color=Muted,fontSize=9.sp)
-                    } else {
-                        monthEntries.sortedBy { it.jalaliDate }.take(7).chunked(4).forEach { group ->
-                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                                group.forEach { entry ->
-                                    Column(Modifier.weight(1f).background(if(entry.jalaliDate==todayText) Color(0xFF0877D8) else Color(0xFF102F70),RoundedCornerShape(7.dp)).padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                                        Text(entry.jalaliDate.substringAfterLast("/"),color=White,fontSize=9.sp,fontWeight=FontWeight.Bold)
-                                        Text(entry.code.name,color=glow,fontSize=9.sp,fontWeight=FontWeight.Black)
-                                    }
-                                }
-                                repeat(4-group.size) { Spacer(Modifier.weight(1f)) }
+                    // A real Solar Hijri month grid: weekday alignment and every day are shown,
+                    // while registered shifts are marked inside their corresponding date cells.
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                        listOf("ش","ی","د","س","چ","پ","ج").forEach { day ->
+                            Box(Modifier.weight(1f).height(19.dp).background(Color(0xFF17417E),RoundedCornerShape(5.dp)),contentAlignment=Alignment.Center) {
+                                Text(day,color=Color(0xFFD7E9FF),fontSize=7.sp,fontWeight=FontWeight.Bold)
                             }
                         }
+                    }
+                    repeat(calendarWeekCount) { week ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                            repeat(7) { weekday ->
+                                val dayNumber=week*7+weekday-firstWeekdayOffset+1
+                                if(dayNumber in 1..monthDayCount) {
+                                    val dayEntries=monthEntriesByDay[dayNumber].orEmpty()
+                                    val isToday=dayNumber==today.day
+                                    Column(
+                                        Modifier.weight(1f).height(34.dp)
+                                            .background(
+                                                when {
+                                                    isToday -> Color(0xFF0877D8)
+                                                    dayEntries.isNotEmpty() -> Color(0xFF12447B)
+                                                    else -> Color(0xFF0D2B61)
+                                                },
+                                                RoundedCornerShape(6.dp)
+                                            )
+                                            .padding(top=3.dp),
+                                        horizontalAlignment=Alignment.CenterHorizontally,
+                                        verticalArrangement=Arrangement.spacedBy(1.dp)
+                                    ) {
+                                        Text(dayNumber.toString(),color=if(isToday) Color.White else Color(0xFFE2F0FF),fontSize=8.sp,fontWeight=if(isToday || dayEntries.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
+                                        Text(dayEntries.firstOrNull()?.code?.name ?: " ",color=glow,fontSize=6.sp,fontWeight=FontWeight.Black,maxLines=1)
+                                    }
+                                } else {
+                                    Spacer(Modifier.weight(1f).height(34.dp))
+                                }
+                            }
+                        }
+                    }
+                    if(monthEntries.isEmpty()) {
+                        Text("برای این ماه هنوز شیفتی ثبت نشده است.",color=Muted,fontSize=8.sp)
                     }
                     Text("مشاهده تقویم کامل  ‹",color=glow,fontSize=9.sp,fontWeight=FontWeight.Bold)
                 }
