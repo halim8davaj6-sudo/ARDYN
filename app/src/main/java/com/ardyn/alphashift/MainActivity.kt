@@ -408,7 +408,7 @@ private fun AlphaShiftApp() {
                     }
                 }
             }
-            .background(Brush.verticalGradient(listOf(Color(0xFF041B4B),Color(0xFF063A86),Color(0xFF11184C))),RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF031A48),Color(0xFF0756A8),Color(0xFF123D83),Color(0xFF25165F))),RoundedCornerShape(28.dp))
             .padding(9.dp),
         verticalArrangement=Arrangement.spacedBy(9.dp)
     ) {
@@ -427,8 +427,8 @@ private fun AlphaShiftApp() {
 
         // Hero: large robot portrait, greeting and real command actions.
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.Top) {
-        Card(modifier=Modifier.weight(1.15f),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=deep),border=BorderStroke(1.5.dp,glow.copy(.8f))) {
-            Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF063C91),Color(0xFF10245D),Color(0xFF20185B)))).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+        Card(modifier=Modifier.weight(1.15f),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Color(0xCC082D65)),border=BorderStroke(1.5.dp,glow.copy(.8f))) {
+            Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF087CB5),Color(0xFF123B83),Color(0xFF34206F)))).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Box(Modifier.weight(.92f).height(148.dp).background(Brush.radialGradient(listOf(Color(0xFF14DFFF).copy(.58f),Color(0xFF1266D8).copy(.20f),Color.Transparent)),CircleShape),contentAlignment=Alignment.Center) {
                     RobotAvatar(138.dp)
                 }
@@ -572,7 +572,6 @@ private fun AlphaShiftApp() {
                 }
             }
         }
-        QabusTowerBanner()
         Text("ALPHA Shift  •  همراه هوشمند مدیریت شیفت",Modifier.fillMaxWidth(),color=glow.copy(.85f),fontSize=8.sp,textAlign=TextAlign.Center)
         }
     }
@@ -1264,8 +1263,15 @@ private fun AlphaShiftApp() {
             when(section) {
                 "assistant" -> {
                     PageTitle("هویت و صدای ALPHA", "شخصی‌سازی ظاهر و صدای دستیار")
-                    ChoiceCard("آواتار ALPHA", avatar, listOf("مرد","زن"), setAvatar)
+                    ChoiceCard("سبک آواتار ALPHA", avatar, listOf("مرد","زن","دوستانه"), setAvatar)
                     ChoiceCard("صدای ALPHA", voice, listOf("مرد","زن"), setVoice)
+                    var assistantMode by remember { mutableStateOf("هوشمند و فعال") }
+                    var responseStyle by remember { mutableStateOf("سازگار و دوستانه") }
+                    var languageMode by remember { mutableStateOf("تشخیص خودکار") }
+                    ChoiceCard("شیوهٔ تعامل", assistantMode, listOf("هوشمند و فعال","فقط با درخواست"), { assistantMode=it })
+                    ChoiceCard("لحن پاسخ‌گویی", responseStyle, listOf("سازگار و دوستانه","رسمی","صمیمی"), { responseStyle=it })
+                    ChoiceCard("زبان دستیار", languageMode, listOf("تشخیص خودکار","فارسی","انتخاب دستی"), { languageMode=it })
+                    Text("حالت گفت‌وگوی پیوسته از تنظیمات اصلی حفظ شده است.",color=Muted,fontSize=10.sp)
                 }
                 "workplaces" -> {
                     PageTitle("مدیریت محل‌های کار", "تنظیم مستقل هر محل کار؛ از یک شغل تا چند شغل")
