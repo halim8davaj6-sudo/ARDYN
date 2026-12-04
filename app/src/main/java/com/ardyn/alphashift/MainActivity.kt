@@ -401,7 +401,7 @@ private fun AlphaShiftApp() {
                     constraints.maxHeight.toFloat() / placeable.height.toFloat()
                 } else 1f
                 val scaledHeight = (placeable.height * scale).roundToInt()
-                layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(scaledHeight)) {
+                layout(placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth), scaledHeight.coerceIn(constraints.minHeight, constraints.maxHeight)) {
                     placeable.placeWithLayer(0, 0) {
                         scaleY = scale
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
