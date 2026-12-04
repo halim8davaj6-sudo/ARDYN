@@ -228,7 +228,7 @@ private fun AlphaShiftApp() {
                             3 -> CalendarPage(workplaces, onOpen={ returnTab=3; workplace=it; tab=1 })
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
-                        Text("ALPHA SHIFT  •  نسخه 0.6.2  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
+                        Text("ALPHA SHIFT  •  نسخه 0.6.3  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
                     BottomBar(tab) { tab=it; workplace=null }
                 }
@@ -406,11 +406,11 @@ private fun AlphaShiftApp() {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.Top) {
         Card(modifier=Modifier.weight(1.15f),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=deep),border=BorderStroke(1.5.dp,glow.copy(.8f))) {
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF063C91),Color(0xFF10245D),Color(0xFF20185B)))).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-                Box(Modifier.weight(.92f).height(132.dp).background(Brush.radialGradient(listOf(Color(0xFF14DFFF).copy(.45f),Color(0xFF1266D8).copy(.12f),Color.Transparent)),CircleShape),contentAlignment=Alignment.Center) {
-                    RobotAvatar(124.dp)
+                Box(Modifier.weight(.92f).height(148.dp).background(Brush.radialGradient(listOf(Color(0xFF14DFFF).copy(.58f),Color(0xFF1266D8).copy(.20f),Color.Transparent)),CircleShape),contentAlignment=Alignment.Center) {
+                    RobotAvatar(138.dp)
                 }
                 Column(Modifier.weight(1.08f),verticalArrangement=Arrangement.spacedBy(7.dp),horizontalAlignment=Alignment.End) {
-                    Text("👋 سلام! من آلفا هستم",color=White,fontSize=15.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.End)
+                    Text("👋 سلام! من آلفا هستم",color=White,fontSize=14.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.End)
                     Text("چه کاری برات انجام بدم؟",color=Color(0xFFD8EDFF),fontSize=10.sp,textAlign=TextAlign.End)
                     Surface(onClick=onAssistant,shape=RoundedCornerShape(24.dp),color=Color(0xFF0879D7),border=BorderStroke(1.dp,glow.copy(.8f))) {
                         Row(Modifier.fillMaxWidth().padding(horizontal=9.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
@@ -661,7 +661,7 @@ private fun AlphaShiftApp() {
                     Text("ریشه در گنبدکاووس؛ همراه در مسیر پیشرفت", color=White, fontSize=12.sp, fontWeight=FontWeight.Bold)
                     Text("هوشمندانه برنامه‌ریزی کن؛ با آرامش پیش برو", color=Muted, fontSize=9.sp)
                 }
-                Canvas(Modifier.width(88.dp).height(118.dp)) {
+                Canvas(Modifier.width(104.dp).height(128.dp)) {
                     val w=size.width
                     val h=size.height
                     val cx=w*.50f
@@ -1794,34 +1794,44 @@ private fun AlphaShiftApp() {
     Canvas(Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        // Cyan headset band and side ear-cups frame the compact robotic head.
-        drawRoundRect(Color(0xFF20D7D0), Offset(w*.235f,h*.055f), Size(w*.53f,h*.20f), CornerRadius(w*.10f))
-        drawRoundRect(Color(0xFF102E52), Offset(w*.275f,h*.085f), Size(w*.45f,h*.15f), CornerRadius(w*.075f))
-        drawRoundRect(Color(0xFF9CB8C9), Offset(w*.08f,h*.20f), Size(w*.84f,h*.68f), CornerRadius(w*.22f))
-        drawRoundRect(Color(0xFFF1F7FA), Offset(w*.13f,h*.13f), Size(w*.74f,h*.73f), CornerRadius(w*.22f))
-        drawRoundRect(Color(0xFF6E91A7), Offset(w*.20f,h*.29f), Size(w*.60f,h*.42f), CornerRadius(w*.15f))
-        drawRoundRect(Color(0xFF092B49), Offset(w*.22f,h*.31f), Size(w*.56f,h*.37f), CornerRadius(w*.13f))
-        // Soft luminous eyes.
-        drawCircle(Color(0xFF35E0D0).copy(alpha=.22f), w*.105f, Offset(w*.37f,h*.48f))
-        drawCircle(Color(0xFF35E0D0).copy(alpha=.22f), w*.63f, Offset(w*.48f,h*.48f))
-        drawCircle(Color(0xFF72F8EC), w*.055f, Offset(w*.37f,h*.48f))
-        drawCircle(Color(0xFF72F8EC), w*.055f, Offset(w*.63f,h*.48f))
-        // Tiny ambulance emblem on the forehead: white rescue van, blue windshield, red medical cross and wheels.
-        drawRoundRect(Color(0xFFEAF6FC), Offset(w*.365f,h*.155f), Size(w*.27f,h*.105f), CornerRadius(w*.025f))
-        drawRoundRect(Color(0xFF45C8FF), Offset(w*.535f,h*.17f), Size(w*.075f,h*.045f), CornerRadius(w*.012f))
-        drawRoundRect(Color(0xFFFF667A), Offset(w*.425f,h*.18f), Size(w*.075f,h*.018f), CornerRadius(w*.008f))
-        drawRoundRect(Color(0xFFFF667A), Offset(w*.453f,h*.151f), Size(w*.018f,h*.075f), CornerRadius(w*.008f))
-        drawCircle(Color(0xFF18344B), w*.022f, Offset(w*.425f,h*.265f))
-        drawCircle(Color(0xFF18344B), w*.022f, Offset(w*.575f,h*.265f))
-        drawCircle(Color(0xFF9CC7D9), w*.009f, Offset(w*.425f,h*.265f))
-        drawCircle(Color(0xFF9CC7D9), w*.009f, Offset(w*.575f,h*.265f))
-        // Side modules and lower silver jaw.
-        drawRoundRect(Color(0xFF20D7D0), Offset(w*.035f,h*.34f), Size(w*.13f,h*.29f), CornerRadius(w*.055f))
-        drawRoundRect(Color(0xFF20D7D0), Offset(w*.835f,h*.34f), Size(w*.13f,h*.29f), CornerRadius(w*.055f))
-        drawRoundRect(Color(0xFF183654), Offset(w*.055f,h*.37f), Size(w*.09f,h*.23f), CornerRadius(w*.04f))
-        drawRoundRect(Color(0xFF183654), Offset(w*.855f,h*.37f), Size(w*.09f,h*.23f), CornerRadius(w*.04f))
-        drawRoundRect(Color(0xFFB9CBD5), Offset(w*.32f,h*.73f), Size(w*.36f,h*.055f), CornerRadius(w*.025f))
-        drawCircle(Color(0xFF45C8FF), w*.018f, Offset(w*.5f,h*.81f))
+        val cyan = Color(0xFF54F5EE)
+        val dark = Color(0xFF082743)
+        // Back halo and the broad, unmistakable headphone silhouette.
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF28E8FF).copy(.30f),Color.Transparent)),w*.49f,Offset(w*.5f,h*.50f))
+        drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF087EAA),cyan,Color(0xFF087EAA))),Offset(w*.205f,h*.045f),Size(w*.59f,h*.25f),CornerRadius(w*.13f))
+        drawRoundRect(Color(0xFF102F50),Offset(w*.255f,h*.085f),Size(w*.49f,h*.17f),CornerRadius(w*.09f))
+        // Metallic outer shell and inset face plate.
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFE9FBFF),Color(0xFF789FB7),Color(0xFFD8F4FC))),Offset(w*.075f,h*.19f),Size(w*.85f,h*.70f),CornerRadius(w*.23f))
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFF7FFFF),Color(0xFFB8D5E4),Color(0xFF7896AD))),Offset(w*.125f,h*.145f),Size(w*.75f,h*.70f),CornerRadius(w*.22f))
+        // Deep glass visor with a subtle cyan edge.
+        drawRoundRect(Color(0xFF315D78),Offset(w*.185f,h*.295f),Size(w*.63f,h*.405f),CornerRadius(w*.16f))
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFF071D39),Color(0xFF0A3854),Color(0xFF061A32))),Offset(w*.205f,h*.315f),Size(w*.59f,h*.365f),CornerRadius(w*.14f))
+        drawRoundRect(cyan.copy(.42f),Offset(w*.235f,h*.34f),Size(w*.53f,h*.012f),CornerRadius(w*.01f))
+        // Bright optical eyes with outer rings and highlights.
+        for (x in listOf(.37f,.63f)) {
+            drawCircle(cyan.copy(.20f),w*.105f,Offset(w*x,h*.49f))
+            drawCircle(cyan.copy(.55f),w*.071f,Offset(w*x,h*.49f))
+            drawCircle(Color(0xFF8FFFF7),w*.047f,Offset(w*x,h*.49f))
+            drawCircle(Color.White.copy(.88f),w*.015f,Offset(w*(x-.018f),h*.465f))
+        }
+        // Small medical/rescue insignia centered on the forehead.
+        drawRoundRect(Color(0xFFE9F7FC),Offset(w*.37f,h*.17f),Size(w*.26f,h*.105f),CornerRadius(w*.025f))
+        drawRoundRect(Color(0xFF45C8FF),Offset(w*.535f,h*.185f),Size(w*.07f,h*.04f),CornerRadius(w*.01f))
+        drawRoundRect(Color(0xFFFF667A),Offset(w*.425f,h*.208f),Size(w*.075f,h*.016f),CornerRadius(w*.008f))
+        drawRoundRect(Color(0xFFFF667A),Offset(w*.454f,h*.18f),Size(w*.018f,h*.072f),CornerRadius(w*.008f))
+        // Layered ear cups, metallic jaw and status lights.
+        drawRoundRect(Brush.verticalGradient(listOf(cyan,Color(0xFF087EAA))),Offset(w*.025f,h*.34f),Size(w*.16f,h*.31f),CornerRadius(w*.065f))
+        drawRoundRect(Brush.verticalGradient(listOf(cyan,Color(0xFF087EAA))),Offset(w*.815f,h*.34f),Size(w*.16f,h*.31f),CornerRadius(w*.065f))
+        drawRoundRect(dark,Offset(w*.055f,h*.375f),Size(w*.10f,h*.23f),CornerRadius(w*.04f))
+        drawRoundRect(dark,Offset(w*.845f,h*.375f),Size(w*.10f,h*.23f),CornerRadius(w*.04f))
+        drawCircle(cyan,w*.018f,Offset(w*.105f,h*.50f))
+        drawCircle(cyan,w*.018f,Offset(w*.895f,h*.50f))
+        drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF7899AD),Color(0xFFEAF8FC),Color(0xFF7899AD))),Offset(w*.30f,h*.735f),Size(w*.40f,h*.075f),CornerRadius(w*.035f))
+        drawRoundRect(dark,Offset(w*.405f,h*.755f),Size(w*.19f,h*.035f),CornerRadius(w*.018f))
+        drawCircle(Color(0xFF48DFFF),w*.018f,Offset(w*.5f,h*.845f))
+        // Fine cheek seams give the head a more engineered, less toy-like finish.
+        drawLine(Color(0xFF668DA4),Offset(w*.245f,h*.70f),Offset(w*.34f,h*.755f),strokeWidth=w*.009f)
+        drawLine(Color(0xFF668DA4),Offset(w*.755f,h*.70f),Offset(w*.66f,h*.755f),strokeWidth=w*.009f)
     }
 }
 
