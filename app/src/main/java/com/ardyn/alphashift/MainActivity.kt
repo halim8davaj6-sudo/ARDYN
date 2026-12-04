@@ -643,9 +643,24 @@ private fun AlphaShiftApp() {
                                 Surface(onClick={selectedDay=n},modifier=Modifier.fillMaxSize(),shape=RoundedCornerShape(10.dp),
                                     color=when { isSelected -> Blue.copy(.42f); isToday -> Teal.copy(.16f); else -> Color(0xFF102943) },
                                     border=BorderStroke(if(isSelected||isToday) 1.5.dp else .5.dp,when { isSelected -> Blue; isToday -> Teal; hasShift -> Violet.copy(.75f); else -> Color(0xFF24415E) })) {
-                                    Column(Modifier.fillMaxSize().padding(top=5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                                    Column(Modifier.fillMaxSize().padding(top=4.dp, start=1.dp, end=1.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp)) {
                                         Text(n.toString(),color=if(isToday) Teal else White,fontSize=12.sp,fontWeight=if(isSelected||isToday) FontWeight.Black else FontWeight.Medium)
-                                        if(hasShift) Box(Modifier.size(5.dp).background(Violet,CircleShape))
+                                        val dayEntries=byDate[key].orEmpty()
+                                        dayEntries.take(2).forEach { shift ->
+                                            val workplaceIndex=workplaces.indexOfFirst { it.id==shift.workplaceId }
+                                            val shiftColor=if(workplaceIndex==0) Teal else Violet
+                                            Text(
+                                                shift.code.name,
+                                                modifier=Modifier.fillMaxWidth().background(shiftColor.copy(alpha=.16f),RoundedCornerShape(4.dp)).padding(horizontal=1.dp, vertical=1.dp),
+                                                color=shiftColor,
+                                                fontSize=8.sp,
+                                                lineHeight=9.sp,
+                                                fontWeight=FontWeight.Bold,
+                                                textAlign=TextAlign.Center,
+                                                maxLines=1
+                                            )
+                                        }
+                                        if(dayEntries.size>2) Text("+${dayEntries.size-2}",color=Gold,fontSize=7.sp,lineHeight=8.sp,fontWeight=FontWeight.Bold)
                                     }
                                 }
                             }
