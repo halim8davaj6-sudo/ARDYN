@@ -1943,33 +1943,26 @@ private fun AlphaShiftApp() {
 // Restored shared dashboard components required by the 0.6.1 screens.
 @Composable private fun RobotAvatar(size: Dp) {
     Canvas(Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val cyan = Color(0xFF67F5EA)
-        val glow = Color(0xFF36DFFF)
-        val deep = Color(0xFF092541)
-        // Soft luminous halo; the illustration is a floating head only.
-        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha=.28f),Color.Transparent)),w*.49f,Offset(w*.5f,h*.51f))
-        // Slim, integrated headphones.
-        drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF167BAA),cyan,Color(0xFF167BAA))),Offset(w*.13f,h*.25f),Size(w*.74f,h*.49f),CornerRadius(w*.24f))
-        // Rounded friendly shell, with no neck or body.
-        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFE9FFFF),Color(0xFF9CCDDD),Color(0xFFD8F8FF))),Offset(w*.16f,h*.16f),Size(w*.68f,h*.72f),CornerRadius(w*.29f))
-        drawRoundRect(Brush.linearGradient(listOf(Color(0xFF123D5C),Color(0xFF071F3A))),Offset(w*.22f,h*.29f),Size(w*.56f,h*.43f),CornerRadius(w*.20f))
-        // Gentle expressive eyes with soft highlights.
-        for (x in listOf(.385f,.615f)) {
-            drawCircle(cyan.copy(alpha=.18f),w*.092f,Offset(w*x,h*.49f))
-            drawCircle(cyan,w*.052f,Offset(w*x,h*.49f))
-            drawCircle(Color.White.copy(alpha=.9f),w*.016f,Offset(w*(x-.014f),h*.472f))
+        val w=this.size.width; val h=this.size.height
+        val cyan=Color(0xFF67F5EA); val ice=Color(0xFFBDFBFF); val glow=Color(0xFF36DFFF)
+        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha=.30f),Color.Transparent)),w*.49f,Offset(w*.5f,h*.51f))
+        drawArc(Brush.sweepGradient(listOf(Color(0xFF145B91),cyan,Color(0xFF7C69D9),Color(0xFF145B91))),205f,130f,false,
+            Offset(w*.115f,h*.105f),Size(w*.77f,h*.78f),style=androidx.compose.ui.graphics.drawscope.Stroke(width=w*.075f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFECFFFF),Color(0xFFB8DCEB),Color(0xFF79B8D4))),Offset(w*.155f,h*.18f),Size(w*.69f,h*.69f),CornerRadius(w*.29f))
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFF174A70),Color(0xFF071E39),Color(0xFF123C60))),Offset(w*.205f,h*.285f),Size(w*.59f,h*.47f),CornerRadius(w*.205f))
+        for(x in listOf(.385f,.615f)) {
+            drawCircle(glow.copy(alpha=.18f),w*.105f,Offset(w*x,h*.485f))
+            drawRoundRect(Brush.verticalGradient(listOf(ice,cyan,glow)),Offset(w*(x-.052f),h*.438f),Size(w*.104f,h*.105f),CornerRadius(w*.052f))
+            drawCircle(Color.White.copy(alpha=.95f),w*.014f,Offset(w*(x-.018f),h*.458f))
         }
-        // A subtle curved smile.
-        drawArc(color=cyan.copy(alpha=.9f),startAngle=18f,sweepAngle=144f,useCenter=false,
-            topLeft=Offset(w*.405f,h*.535f),size=Size(w*.19f,h*.105f),style=androidx.compose.ui.graphics.drawscope.Stroke(width=w*.012f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
-        // Small ear pads and restrained cyan details.
-        drawRoundRect(Color(0xFF0B4567),Offset(w*.105f,h*.39f),Size(w*.13f,h*.25f),CornerRadius(w*.07f))
-        drawRoundRect(Color(0xFF0B4567),Offset(w*.765f,h*.39f),Size(w*.13f,h*.25f),CornerRadius(w*.07f))
-        drawCircle(cyan,w*.018f,Offset(w*.17f,h*.515f))
-        drawCircle(cyan,w*.018f,Offset(w*.83f,h*.515f))
-        drawRoundRect(Color.White.copy(alpha=.22f),Offset(w*.34f,h*.205f),Size(w*.32f,h*.018f),CornerRadius(w*.01f))
+        drawArc(cyan.copy(alpha=.95f),18f,144f,false,Offset(w*.405f,h*.535f),Size(w*.19f,h*.105f),
+            style=androidx.compose.ui.graphics.drawscope.Stroke(width=w*.014f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
+        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF2C9BC1),Color(0xFF0C426D))),Offset(w*.075f,h*.37f),Size(w*.16f,h*.28f),CornerRadius(w*.07f))
+        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF2C9BC1),Color(0xFF0C426D))),Offset(w*.765f,h*.37f),Size(w*.16f,h*.28f),CornerRadius(w*.07f))
+        drawRoundRect(cyan.copy(alpha=.85f),Offset(w*.115f,h*.445f),Size(w*.035f,h*.13f),CornerRadius(w*.02f))
+        drawRoundRect(cyan.copy(alpha=.85f),Offset(w*.85f,h*.445f),Size(w*.035f,h*.13f),CornerRadius(w*.02f))
+        drawRoundRect(Color.White.copy(alpha=.35f),Offset(w*.34f,h*.205f),Size(w*.32f,h*.018f),CornerRadius(w*.01f))
+        drawCircle(cyan.copy(alpha=.8f),w*.012f,Offset(w*.5f,h*.81f))
     }
 }
 
