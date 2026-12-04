@@ -1298,6 +1298,13 @@ private fun AlphaShiftApp() {
                 modifier=Modifier.fillMaxWidth(),
                 colors=ButtonDefaults.buttonColors(containerColor=Blue)
             ) { Text("🎙  شروع فرمان صوتی",color=White,fontWeight=FontWeight.Bold) }
+            OutlinedButton(
+                onClick={
+                    runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS)) }
+                        .onFailure { response="تنظیمات موتور تشخیص گفتار در این گوشی در دسترس نیست." }
+                },
+                modifier=Modifier.fillMaxWidth()
+            ) { Text("تنظیم موتور تشخیص گفتار") }
         }
         CardBox(border=Violet.copy(.55f)) {
             Text("فرمان تایپی",color=Violet,fontWeight=FontWeight.Bold,fontSize=15.sp)
@@ -1328,11 +1335,11 @@ private fun AlphaShiftApp() {
                 ) { Text("🔊 پخش پاسخ") }
                 OutlinedButton(
                     onClick={
-                        runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS)) }
-                            .onFailure { runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } }
+                        runCatching { context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }
+                            .onFailure { ttsStatus="بازکردن تنظیمات دادهٔ گفتار ممکن نیست." }
                     },
                     modifier=Modifier.weight(1f)
-                ) { Text("تنظیم تشخیص گفتار") }
+                ) { Text("نصب دادهٔ صدای پاسخ") }
             }
         }
         ChoiceCard("ظاهر دستیار", avatar, listOf("مرد","زن"), setAvatar)
