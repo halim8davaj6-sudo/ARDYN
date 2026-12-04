@@ -1265,9 +1265,18 @@ private fun AlphaShiftApp() {
                     PageTitle("هویت و صدای ALPHA", "شخصی‌سازی ظاهر و صدای دستیار")
                     ChoiceCard("سبک آواتار ALPHA", avatar, listOf("مرد","زن","دوستانه"), setAvatar)
                     ChoiceCard("صدای ALPHA", voice, listOf("مرد","زن"), setVoice)
-                    var assistantMode by remember { mutableStateOf("هوشمند و فعال") }
-                    var responseStyle by remember { mutableStateOf("سازگار و دوستانه") }
-                    var languageMode by remember { mutableStateOf("تشخیص خودکار") }
+                    val context = LocalContext.current
+                    val assistantPrefs = remember(context) { SecurePreferences.get(context,"alpha_assistant_preferences") }
+                    var assistantMode by remember { mutableStateOf(assistantPrefs.getString("interaction_mode","هوشمند و فعال") ?: "هوشمند و فعال") }
+                    var responseStyle by remember { mutableStateOf(assistantPrefs.getString("response_style","سازگار و دوستانه") ?: "سازگار و دوستانه") }
+                    var languageMode by remember { mutableStateOf(assistantPrefs.getString("language_mode","تشخیص خودکار") ?: "تشخیص خودکار") }
+                    LaunchedEffect(assistantMode,responseStyle,languageMode) {
+                        assistantPrefs.edit()
+                            .putString("interaction_mode",assistantMode)
+                            .putString("response_style",responseStyle)
+                            .putString("language_mode",languageMode)
+                            .apply()
+                    }
                     ChoiceCard("شیوهٔ تعامل", assistantMode, listOf("هوشمند و فعال","فقط با درخواست"), { assistantMode=it })
                     ChoiceCard("لحن پاسخ‌گویی", responseStyle, listOf("سازگار و دوستانه","رسمی","صمیمی"), { responseStyle=it })
                     ChoiceCard("زبان دستیار", languageMode, listOf("تشخیص خودکار","فارسی","انتخاب دستی"), { languageMode=it })
@@ -1824,44 +1833,31 @@ private fun AlphaShiftApp() {
     Canvas(Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val cyan = Color(0xFF54F5EE)
-        val dark = Color(0xFF082743)
-        // Back halo and the broad, unmistakable headphone silhouette.
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF28E8FF).copy(.30f),Color.Transparent)),w*.49f,Offset(w*.5f,h*.50f))
-        drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF087EAA),cyan,Color(0xFF087EAA))),Offset(w*.205f,h*.045f),Size(w*.59f,h*.25f),CornerRadius(w*.13f))
-        drawRoundRect(Color(0xFF102F50),Offset(w*.255f,h*.085f),Size(w*.49f,h*.17f),CornerRadius(w*.09f))
-        // Metallic outer shell and inset face plate.
-        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFE9FBFF),Color(0xFF789FB7),Color(0xFFD8F4FC))),Offset(w*.075f,h*.19f),Size(w*.85f,h*.70f),CornerRadius(w*.23f))
-        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFF7FFFF),Color(0xFFB8D5E4),Color(0xFF7896AD))),Offset(w*.125f,h*.145f),Size(w*.75f,h*.70f),CornerRadius(w*.22f))
-        // Deep glass visor with a subtle cyan edge.
-        drawRoundRect(Color(0xFF315D78),Offset(w*.185f,h*.295f),Size(w*.63f,h*.405f),CornerRadius(w*.16f))
-        drawRoundRect(Brush.linearGradient(listOf(Color(0xFF071D39),Color(0xFF0A3854),Color(0xFF061A32))),Offset(w*.205f,h*.315f),Size(w*.59f,h*.365f),CornerRadius(w*.14f))
-        drawRoundRect(cyan.copy(.42f),Offset(w*.235f,h*.34f),Size(w*.53f,h*.012f),CornerRadius(w*.01f))
-        // Bright optical eyes with outer rings and highlights.
-        for (x in listOf(.37f,.63f)) {
-            drawCircle(cyan.copy(.20f),w*.105f,Offset(w*x,h*.49f))
-            drawCircle(cyan.copy(.55f),w*.071f,Offset(w*x,h*.49f))
-            drawCircle(Color(0xFF8FFFF7),w*.047f,Offset(w*x,h*.49f))
-            drawCircle(Color.White.copy(.88f),w*.015f,Offset(w*(x-.018f),h*.465f))
+        val cyan = Color(0xFF67F5EA)
+        val glow = Color(0xFF36DFFF)
+        val deep = Color(0xFF092541)
+        // Soft luminous halo; the illustration is a floating head only.
+        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha=.28f),Color.Transparent)),w*.49f,Offset(w*.5f,h*.51f))
+        // Slim, integrated headphones.
+        drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF167BAA),cyan,Color(0xFF167BAA))),Offset(w*.13f,h*.25f),Size(w*.74f,h*.49f),CornerRadius(w*.24f))
+        // Rounded friendly shell, with no neck or body.
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFE9FFFF),Color(0xFF9CCDDD),Color(0xFFD8F8FF))),Offset(w*.16f,h*.16f),Size(w*.68f,h*.72f),CornerRadius(w*.29f))
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFF123D5C),Color(0xFF071F3A))),Offset(w*.22f,h*.29f),Size(w*.56f,h*.43f),CornerRadius(w*.20f))
+        // Gentle expressive eyes with soft highlights.
+        for (x in listOf(.385f,.615f)) {
+            drawCircle(cyan.copy(alpha=.18f),w*.092f,Offset(w*x,h*.49f))
+            drawCircle(cyan,w*.052f,Offset(w*x,h*.49f))
+            drawCircle(Color.White.copy(alpha=.9f),w*.016f,Offset(w*(x-.014f),h*.472f))
         }
-        // Small medical/rescue insignia centered on the forehead.
-        drawRoundRect(Color(0xFFE9F7FC),Offset(w*.37f,h*.17f),Size(w*.26f,h*.105f),CornerRadius(w*.025f))
-        drawRoundRect(Color(0xFF45C8FF),Offset(w*.535f,h*.185f),Size(w*.07f,h*.04f),CornerRadius(w*.01f))
-        drawRoundRect(Color(0xFFFF667A),Offset(w*.425f,h*.208f),Size(w*.075f,h*.016f),CornerRadius(w*.008f))
-        drawRoundRect(Color(0xFFFF667A),Offset(w*.454f,h*.18f),Size(w*.018f,h*.072f),CornerRadius(w*.008f))
-        // Layered ear cups, metallic jaw and status lights.
-        drawRoundRect(Brush.verticalGradient(listOf(cyan,Color(0xFF087EAA))),Offset(w*.025f,h*.34f),Size(w*.16f,h*.31f),CornerRadius(w*.065f))
-        drawRoundRect(Brush.verticalGradient(listOf(cyan,Color(0xFF087EAA))),Offset(w*.815f,h*.34f),Size(w*.16f,h*.31f),CornerRadius(w*.065f))
-        drawRoundRect(dark,Offset(w*.055f,h*.375f),Size(w*.10f,h*.23f),CornerRadius(w*.04f))
-        drawRoundRect(dark,Offset(w*.845f,h*.375f),Size(w*.10f,h*.23f),CornerRadius(w*.04f))
-        drawCircle(cyan,w*.018f,Offset(w*.105f,h*.50f))
-        drawCircle(cyan,w*.018f,Offset(w*.895f,h*.50f))
-        drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF7899AD),Color(0xFFEAF8FC),Color(0xFF7899AD))),Offset(w*.30f,h*.735f),Size(w*.40f,h*.075f),CornerRadius(w*.035f))
-        drawRoundRect(dark,Offset(w*.405f,h*.755f),Size(w*.19f,h*.035f),CornerRadius(w*.018f))
-        drawCircle(Color(0xFF48DFFF),w*.018f,Offset(w*.5f,h*.845f))
-        // Fine cheek seams give the head a more engineered, less toy-like finish.
-        drawLine(Color(0xFF668DA4),Offset(w*.245f,h*.70f),Offset(w*.34f,h*.755f),strokeWidth=w*.009f)
-        drawLine(Color(0xFF668DA4),Offset(w*.755f,h*.70f),Offset(w*.66f,h*.755f),strokeWidth=w*.009f)
+        // A subtle curved smile.
+        drawArc(color=cyan.copy(alpha=.9f),startAngle=18f,sweepAngle=144f,useCenter=false,
+            topLeft=Offset(w*.405f,h*.535f),size=Size(w*.19f,h*.105f),style=androidx.compose.ui.graphics.drawscope.Stroke(width=w*.012f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
+        // Small ear pads and restrained cyan details.
+        drawRoundRect(Color(0xFF0B4567),Offset(w*.105f,h*.39f),Size(w*.13f,h*.25f),CornerRadius(w*.07f))
+        drawRoundRect(Color(0xFF0B4567),Offset(w*.765f,h*.39f),Size(w*.13f,h*.25f),CornerRadius(w*.07f))
+        drawCircle(cyan,w*.018f,Offset(w*.17f,h*.515f))
+        drawCircle(cyan,w*.018f,Offset(w*.83f,h*.515f))
+        drawRoundRect(Color.White.copy(alpha=.22f),Offset(w*.34f,h*.205f),Size(w*.32f,h*.018f),CornerRadius(w*.01f))
     }
 }
 
