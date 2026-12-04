@@ -451,6 +451,7 @@ private fun AlphaShiftApp() {
             }
         }
 
+        // The hero row now mirrors the reference: assistant portrait on the left, live information rail on the right.
         // Calendar preview and the two workplaces.
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.Top) {
             Card(modifier=Modifier.weight(1.35f).clickable { onCalendar() },shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF08265E)),border=BorderStroke(1.3.dp,glow.copy(.85f))) {
