@@ -3,6 +3,7 @@ package com.ardyn.alphashift
 import android.os.Bundle
 import android.content.Intent
 import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -1126,6 +1127,59 @@ private fun AlphaShiftApp() {
     var typedCommand by remember { mutableStateOf("") }
     var lastCommand by remember { mutableStateOf("") }
     var response by remember { mutableStateOf("می‌توانی فرمان را تایپ کنی یا با صدا بگویی.") }
+    var ttsReady by remember { mutableStateOf(false) }
+    var ttsStatus by remember { mutableStateOf("در حال آماده‌سازی موتور گفتار فارسی…") }
+    val ttsEngine = remember { mutableStateOf<TextToSpeech?>(null) }
+
+    // Own the speech engine for this screen and release it when the screen leaves.
+    DisposableEffect(context, voice) {
+        var engine: TextToSpeech? = null
+        val created = TextToSpeech(context.applicationContext) { status ->
+            val active = engine
+            if (status == TextToSpeech.SUCCESS && active != null) {
+                val languageStatus = active.setLanguage(Locale("fa", "IR"))
+                val supported = languageStatus != TextToSpeech.LANG_MISSING_DATA &&
+                    languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
+                active.setSpeechRate(0.96f)
+                // The selected preference adjusts vocal pitch; the actual voice is supplied by
+                // the Persian TTS engine installed on the user's Android device.
+                active.setPitch(if (voice == "زن") 1.08f else 0.88f)
+                ttsReady = supported
+                ttsStatus = if (supported) "پاسخ صوتی فارسی آماده است." else
+                    "موتور گفتار گوشی از زبان فارسی پشتیبانی نمی‌کند یا دادهٔ صوتی آن نصب نیست."
+            } else {
+                ttsReady = false
+                ttsStatus = "راه‌اندازی موتور گفتار ناموفق بود؛ موتور گفتار گوشی را بررسی کن."
+            }
+        }
+        engine = created
+        ttsEngine.value = created
+        onDispose {
+            created.stop()
+            created.shutdown()
+            if (ttsEngine.value === created) ttsEngine.value = null
+            ttsReady = false
+        }
+    }
+
+    fun speakResponse(text: String) {
+        if (text.isNotBlank() && ttsReady) {
+            val result = ttsEngine.value?.speak(
+                text,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "alpha-response"
+            )
+            if (result == TextToSpeech.ERROR) {
+                ttsStatus = "پخش پاسخ صوتی ناموفق بود."
+            }
+        }
+    }
+
+    // Speak each new assistant reply automatically; the button below also allows replay.
+    LaunchedEffect(response, ttsReady, lastCommand) {
+        if (ttsReady && lastCommand.isNotBlank()) speakResponse(response)
+    }
     fun executeCommand(raw:String) {
         val command=raw.trim().lowercase()
         lastCommand=raw
@@ -1222,6 +1276,21 @@ private fun AlphaShiftApp() {
             Text("پاسخ آلفا",color=Teal,fontWeight=FontWeight.Bold)
             if(lastCommand.isNotBlank()) Text("فرمان دریافت‌شده: $lastCommand",color=White,fontSize=11.sp)
             Text(response,color=Muted,fontSize=11.sp)
+            Text(ttsStatus,color=if(ttsReady) Teal else Gold,fontSize=10.sp)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick={ speakResponse(response) },
+                    enabled=ttsReady && response.isNotBlank(),
+                    modifier=Modifier.weight(1f)
+                ) { Text("🔊 پخش پاسخ") }
+                OutlinedButton(
+                    onClick={
+                        runCatching { context.startActivity(Intent(TextToSpeech.ACTION_INSTALL_TTS_DATA)) }
+                            .onFailure { ttsStatus="بازکردن تنظیمات دادهٔ گفتار ممکن نیست." }
+                    },
+                    modifier=Modifier.weight(1f)
+                ) { Text("تنظیم گفتار") }
+            }
         }
         ChoiceCard("ظاهر دستیار", avatar, listOf("مرد","زن"), setAvatar)
         ChoiceCard("صدای ترجیحی دستیار (پخش صوتی در مرحله بعد)", voice, listOf("مرد","زن"), setVoice)
