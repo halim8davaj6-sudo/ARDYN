@@ -1285,7 +1285,7 @@ private fun AlphaShiftApp() {
                 ) { Text("🔊 پخش پاسخ") }
                 OutlinedButton(
                     onClick={
-                        runCatching { context.startActivity(Intent(TextToSpeech.ACTION_INSTALL_TTS_DATA)) }
+                        runCatching { context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }
                             .onFailure { ttsStatus="بازکردن تنظیمات دادهٔ گفتار ممکن نیست." }
                     },
                     modifier=Modifier.weight(1f)
