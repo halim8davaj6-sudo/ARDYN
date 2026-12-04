@@ -581,60 +581,98 @@ private fun AlphaShiftApp() {
 @Composable private fun CalendarPage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit) {
     val context=LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
+    val today=remember { JalaliDate.today() }
+    var year by remember { mutableIntStateOf(today.year) }
+    var month by remember { mutableIntStateOf(today.month) }
+    var selectedDay by remember { mutableIntStateOf(today.day) }
     val entries=remember(refresh,workplaces) {
-        ShiftRepository(context).getAll()
-            .filter { entry -> workplaces.any { it.isEnabled && it.id==entry.workplaceId } }
+        ShiftRepository(context).getAll().filter { e -> workplaces.any { it.isEnabled && it.id==e.workplaceId } }
             .sortedWith(compareBy({it.jalaliDate},{it.start}))
     }
-    val grouped=entries.groupBy { it.jalaliDate }.toSortedMap()
+    val days=remember(year,month) { JalaliDate.daysInMonth(year,month) }
+    val offset=remember(year,month) {
+        val c=IcuCalendar.getInstance(IcuTimeZone.getDefault(),ULocale("fa_IR@calendar=persian"))
+        c.clear(); c.set(IcuCalendar.YEAR,year); c.set(IcuCalendar.MONTH,month-1); c.set(IcuCalendar.DAY_OF_MONTH,1)
+        c.get(IcuCalendar.DAY_OF_WEEK)%7
+    }
+    val byDate=remember(entries,year,month) { entries.groupBy { it.jalaliDate }.filterKeys { key ->
+        val p=key.split('/'); p.size==3 && p[0].toIntOrNull()==year && p[1].toIntOrNull()==month
+    } }
+    val day=selectedDay.coerceIn(1,days)
+    val date="%04d/%02d/%02d".format(year,month,day)
+    val monthNames=listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+    fun move(delta:Int) {
+        val total=year*12+month-1+delta
+        year=Math.floorDiv(total,12); month=Math.floorMod(total,12)+1; selectedDay=1
+    }
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        PageTitle("تقویم شیفت‌ها","برنامهٔ هر دو محل کار در یک نمای شمسی")
+        PageTitle("تقویم شیفت‌ها","نمای کامل ماه شمسی؛ انتخاب روز و مشاهدهٔ شیفت‌ها")
         CardBox(border=Teal.copy(.55f)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                     Text("امروز",color=Muted,fontSize=10.sp)
-                    Text(JalaliDate.today().formatted(),color=Teal,fontSize=20.sp,fontWeight=FontWeight.Black)
+                    Text(today.formatted(),color=Teal,fontSize=20.sp,fontWeight=FontWeight.Black)
                 }
                 Text(entries.size.toString()+" شیفت ثبت‌شده",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
             }
-            Text("برای ثبت یا ویرایش، محل کار موردنظر را باز کن.",color=Muted,fontSize=10.sp)
         }
-        if(grouped.isEmpty()) {
-            CardBox {
-                Text("هنوز شیفتی ثبت نشده است.",color=White,fontSize=14.sp,fontWeight=FontWeight.Bold)
-                Text("از بخش محل‌های کار، اورژانس ۱۱۵ یا درمانگاه را انتخاب و شیفت‌ها را ثبت کن.",color=Muted,fontSize=11.sp)
-                workplaces.filter { it.isEnabled }.forEach { wp ->
-                    OutlinedButton(onClick={onOpen(wp)},modifier=Modifier.fillMaxWidth()) {
-                        Text("ثبت شیفت برای "+wp.name)
-                    }
+        CardBox(border=Blue.copy(.55f)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                TextButton(onClick={move(-1)}) { Text("ماه قبل",color=Teal) }
+                Spacer(Modifier.weight(1f))
+                Text(monthNames[month-1]+" "+year,color=White,fontSize=17.sp,fontWeight=FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick={move(1)}) { Text("ماه بعد",color=Teal) }
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                listOf("ش","ی","د","س","چ","پ","ج").forEach { label ->
+                    Box(Modifier.weight(1f),contentAlignment=Alignment.Center) { Text(label,color=Muted,fontSize=10.sp) }
                 }
             }
-        } else {
-            grouped.forEach { (date,dayEntries) ->
-                CardBox(border=Blue.copy(.38f)) {
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        Text(date,color=Teal,fontSize=14.sp,fontWeight=FontWeight.Bold)
-                        Spacer(Modifier.weight(1f))
-                        Text(dayEntries.size.toString()+" شیفت",color=Muted,fontSize=9.sp)
-                    }
-                    dayEntries.forEach { entry ->
-                        val wp=workplaces.firstOrNull { it.id==entry.workplaceId }
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .clickable { if(wp!=null) onOpen(wp) }
-                                .background(Color(0xFF0B315A),RoundedCornerShape(12.dp))
-                                .padding(10.dp),
-                            verticalAlignment=Alignment.CenterVertically,
-                            horizontalArrangement=Arrangement.spacedBy(8.dp)
-                        ) {
-                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                                Text(wp?.name ?: "محل کار",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
-                                Text(entry.code.name+"  •  "+entry.start+" تا "+entry.end,color=Teal,fontSize=11.sp)
+            val cellCount=((offset+days+6)/7)*7
+            repeat(cellCount/7) { week ->
+                Row(horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                    repeat(7) { col ->
+                        val n=week*7+col-offset+1
+                        Box(Modifier.weight(1f).aspectRatio(.82f)) {
+                            if(n in 1..days) {
+                                val key="%04d/%02d/%02d".format(year,month,n)
+                                val hasShift=byDate[key].orEmpty().isNotEmpty()
+                                val isToday=year==today.year && month==today.month && n==today.day
+                                val isSelected=n==day
+                                Surface(onClick={selectedDay=n},modifier=Modifier.fillMaxSize(),shape=RoundedCornerShape(10.dp),
+                                    color=when { isSelected -> Blue.copy(.42f); isToday -> Teal.copy(.16f); else -> Color(0xFF102943) },
+                                    border=BorderStroke(if(isSelected||isToday) 1.5.dp else .5.dp,when { isSelected -> Blue; isToday -> Teal; hasShift -> Violet.copy(.75f); else -> Color(0xFF24415E) })) {
+                                    Column(Modifier.fillMaxSize().padding(top=5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                                        Text(n.toString(),color=if(isToday) Teal else White,fontSize=12.sp,fontWeight=if(isSelected||isToday) FontWeight.Black else FontWeight.Medium)
+                                        if(hasShift) Box(Modifier.size(5.dp).background(Violet,CircleShape))
+                                    }
+                                }
                             }
-                            Text("‹",color=Blue,fontSize=20.sp)
                         }
                     }
                 }
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                Text("● امروز",color=Teal,fontSize=9.sp); Text("● دارای شیفت",color=Violet,fontSize=9.sp); Text("● انتخاب‌شده",color=Blue,fontSize=9.sp)
+            }
+        }
+        CardBox(border=Teal.copy(.45f)) {
+            Text("شیفت‌های "+date,color=Teal,fontSize=14.sp,fontWeight=FontWeight.Bold)
+            val selected=byDate[date].orEmpty()
+            if(selected.isEmpty()) Text("برای این روز شیفتی ثبت نشده است.",color=Muted,fontSize=11.sp)
+            selected.forEach { entry ->
+                val wp=workplaces.firstOrNull { it.id==entry.workplaceId }
+                Row(Modifier.fillMaxWidth().background(Color(0xFF0B315A),RoundedCornerShape(12.dp)).clickable { if(wp!=null) onOpen(wp) }.padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                        Text(wp?.name ?: "محل کار",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                        Text(entry.code.name+"  •  "+entry.start+" تا "+entry.end,color=Teal,fontSize=11.sp)
+                    }
+                    Text("ویرایش  ‹",color=Blue,fontSize=10.sp)
+                }
+            }
+            workplaces.filter { it.isEnabled }.forEach { wp ->
+                OutlinedButton(onClick={onOpen(wp)},modifier=Modifier.fillMaxWidth()) { Text("ثبت یا مدیریت شیفت "+wp.name) }
             }
         }
         OutlinedButton(onClick={refresh++},modifier=Modifier.fillMaxWidth()) { Text("به‌روزرسانی تقویم") }
