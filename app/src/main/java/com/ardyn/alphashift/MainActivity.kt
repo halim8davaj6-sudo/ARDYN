@@ -435,7 +435,7 @@ private fun AlphaShiftApp() {
                     Text("تقویم شمسی",color=Color(0xFFB7D5F5),fontSize=8.sp)
                 }
             }
-            Card(modifier=Modifier.weight(1f).clickable { onCalendar() },shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF09265C)),border=BorderStroke(1.2.dp,glow.copy(.7f))) {
+            Card(modifier=Modifier.fillMaxWidth().clickable { onCalendar() },shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF09265C)),border=BorderStroke(1.2.dp,glow.copy(.7f))) {
                 Column(Modifier.fillMaxWidth().padding(10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
                     Text("کیفیت شیفت امروز",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
                     if(todayEntries.isEmpty()) {
@@ -447,6 +447,7 @@ private fun AlphaShiftApp() {
                         Text(active.firstOrNull { it.id==entry.workplaceId }?.name ?: "محل کار",color=Muted,fontSize=8.sp)
                     }
                 }
+            }
             }
         }
 
