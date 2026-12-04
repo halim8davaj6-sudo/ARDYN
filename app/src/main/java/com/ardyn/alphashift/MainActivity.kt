@@ -1279,16 +1279,21 @@ private fun AlphaShiftApp() {
         }
         CardBox(border=Blue.copy(.6f)) {
             Text("فرمان صوتی",color=Teal,fontWeight=FontWeight.Bold,fontSize=15.sp)
-            Text("برای استفاده از تشخیص گفتار فارسی، دکمه را لمس کن و فرمان را واضح بگو.",color=Muted,fontSize=11.sp)
+            Text("زبان فرمان روی فارسی ایران تنظیم می‌شود. تشخیص گفتار به موتور صوتی سازگار نصب‌شده روی گوشی نیاز دارد.",color=Muted,fontSize=11.sp)
             Button(
                 onClick={
                     val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE,"fa-IR")
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"fa-IR")
+                        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,false)
+                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,3)
                         putExtra(RecognizerIntent.EXTRA_PROMPT,"فرمانت را برای آلفا بگو")
                     }
-                    runCatching { voiceLauncher.launch(intent) }
-                        .onFailure { response="سرویس تشخیص گفتار روی این گوشی در دسترس نیست." }
+                    if(intent.resolveActivity(context.packageManager)==null) {
+                        response="سرویس تشخیص گفتار روی گوشی پیدا نشد؛ سرویس گفتار گوگل یا موتور سازگار را نصب یا فعال کن."
+                    } else runCatching { voiceLauncher.launch(intent) }
+                        .onFailure { response="اجرای تشخیص گفتار ممکن نشد؛ سرویس گفتار و مجوز میکروفون را بررسی کن." }
                 },
                 modifier=Modifier.fillMaxWidth(),
                 colors=ButtonDefaults.buttonColors(containerColor=Blue)
@@ -1323,11 +1328,11 @@ private fun AlphaShiftApp() {
                 ) { Text("🔊 پخش پاسخ") }
                 OutlinedButton(
                     onClick={
-                        runCatching { context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }
-                            .onFailure { ttsStatus="بازکردن تنظیمات دادهٔ گفتار ممکن نیست." }
+                        runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS)) }
+                            .onFailure { runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } }
                     },
                     modifier=Modifier.weight(1f)
-                ) { Text("تنظیم گفتار") }
+                ) { Text("تنظیم تشخیص گفتار") }
             }
         }
         ChoiceCard("ظاهر دستیار", avatar, listOf("مرد","زن"), setAvatar)
