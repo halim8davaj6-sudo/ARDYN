@@ -3,7 +3,7 @@ name: Build ALPHA Shift APK
 on:
   push:
     branches:
-      - alpha-shift-v0.6.2-development
+      - alpha-shift-v0.6.3-development
   workflow_dispatch:
 
 concurrency:
@@ -137,7 +137,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: alpha-shift-0.6.2-manual-emulator-diagnostics
+          name: alpha-shift-0.6.3-manual-emulator-diagnostics
           path: |
             ${{ runner.temp }}/alpha-emulator-diagnostics/
             app/build/reports/androidTests/
@@ -155,7 +155,7 @@ jobs:
       ALPHA_SHIFT_KEYSTORE_BASE64: ${{ secrets.ALPHA_SHIFT_KEYSTORE_BASE64 }}
       ALPHA_SHIFT_STORE_PASSWORD: ${{ secrets.ALPHA_SHIFT_STORE_PASSWORD }}
     steps:
-      - name: Checkout ALPHA Shift 0.6.2 source
+      - name: Checkout ALPHA Shift 0.6.3 source
         uses: actions/checkout@v4
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -190,7 +190,7 @@ jobs:
       - name: Upload signed APK and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: alpha-shift-0.6.2-manual-emulator-signed-apk
+          name: alpha-shift-0.6.3-manual-emulator-signed-apk
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/debug/app-debug.apk.sha256
