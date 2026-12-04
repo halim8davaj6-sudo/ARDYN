@@ -228,7 +228,7 @@ private fun AlphaShiftApp() {
                             3 -> CalendarPage(workplaces, onOpen={ returnTab=3; workplace=it; tab=1 })
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
-                        Text("ALPHA SHIFT  •  نسخه 0.6.3  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
+                        Text("ALPHA SHIFT  •  نسخه 0.6.4  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
                     BottomBar(tab) { tab=it; workplace=null }
                 }
@@ -479,7 +479,7 @@ private fun AlphaShiftApp() {
                                     val dayEntries=monthEntriesByDay[dayNumber].orEmpty()
                                     val isToday=dayNumber==today.day
                                     Column(
-                                        Modifier.weight(1f).height(34.dp)
+                                        Modifier.weight(1f).height(40.dp)
                                             .background(
                                                 when {
                                                     isToday -> Color(0xFF0877D8)
@@ -492,8 +492,8 @@ private fun AlphaShiftApp() {
                                         horizontalAlignment=Alignment.CenterHorizontally,
                                         verticalArrangement=Arrangement.spacedBy(1.dp)
                                     ) {
-                                        Text(dayNumber.toString(),color=if(isToday) Color.White else Color(0xFFE2F0FF),fontSize=8.sp,fontWeight=if(isToday || dayEntries.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
-                                        Text(dayEntries.firstOrNull()?.code?.name ?: " ",color=glow,fontSize=6.sp,fontWeight=FontWeight.Black,maxLines=1)
+                                        Text(dayNumber.toString(),color=if(isToday) Color.White else Color(0xFFE2F0FF),fontSize=9.sp,fontWeight=if(isToday || dayEntries.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
+                                        Text(dayEntries.firstOrNull()?.code?.name ?: " ",color=glow,fontSize=7.sp,fontWeight=FontWeight.Black,maxLines=1)
                                     }
                                 } else {
                                     Spacer(Modifier.weight(1f).height(34.dp))
@@ -634,7 +634,7 @@ private fun AlphaShiftApp() {
 
 @Composable private fun HomeShortcut(title:String, subtitle:String, symbol:String, accent:Color, modifier:Modifier, onClick:()->Unit) {
     Card(onClick=onClick, modifier=modifier, shape=RoundedCornerShape(17.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF122943)), border=BorderStroke(1.dp,accent.copy(.48f))) {
-        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
             Text(symbol,color=accent,fontSize=24.sp,fontWeight=FontWeight.Bold)
             Text(title,color=White,fontSize=12.sp,fontWeight=FontWeight.Bold)
             Text(subtitle,color=Muted,fontSize=9.sp)
