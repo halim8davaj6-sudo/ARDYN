@@ -6,7 +6,6 @@ on:
       - alpha-shift-v0.6.4-development
       - alpha-shift-v0.6.5-development
       - alpha-shift-v0.6.7-development
-      - alpha-shift-v0.6.7-development
   workflow_dispatch:
 
 concurrency:
