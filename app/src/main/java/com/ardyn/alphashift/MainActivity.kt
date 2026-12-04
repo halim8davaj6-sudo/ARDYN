@@ -403,7 +403,8 @@ private fun AlphaShiftApp() {
         }
 
         // Hero: large robot portrait, greeting and real command actions.
-        Card(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=deep),border=BorderStroke(1.5.dp,glow.copy(.8f))) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.Top) {
+        Card(modifier=Modifier.weight(1.15f),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=deep),border=BorderStroke(1.5.dp,glow.copy(.8f))) {
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF063C91),Color(0xFF10245D),Color(0xFF20185B)))).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Box(Modifier.weight(.92f).height(132.dp).background(Brush.radialGradient(listOf(Color(0xFF14DFFF).copy(.45f),Color(0xFF1266D8).copy(.12f),Color.Transparent)),CircleShape),contentAlignment=Alignment.Center) {
                     RobotAvatar(124.dp)
@@ -426,8 +427,8 @@ private fun AlphaShiftApp() {
         }
 
         // Time/date and today's shift occupy the right-hand information rail in the reference.
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
-            Card(modifier=Modifier.weight(1f),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF092C72)),border=BorderStroke(1.2.dp,electric.copy(.85f))) {
+            Column(Modifier.weight(.85f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Card(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF092C72)),border=BorderStroke(1.2.dp,electric.copy(.85f))) {
                 Column(Modifier.fillMaxWidth().padding(10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
                     Text(liveClock,color=glow,fontSize=27.sp,fontWeight=FontWeight.Black)
                     Text(todayText,color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
@@ -468,13 +469,6 @@ private fun AlphaShiftApp() {
                     }
                     // A real Solar Hijri month grid: weekday alignment and every day are shown,
                     // while registered shifts are marked inside their corresponding date cells.
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-                        listOf("ش","ی","د","س","چ","پ","ج").forEach { day ->
-                            Box(Modifier.weight(1f).height(19.dp).background(Color(0xFF17417E),RoundedCornerShape(5.dp)),contentAlignment=Alignment.Center) {
-                                Text(day,color=Color(0xFFD7E9FF),fontSize=7.sp,fontWeight=FontWeight.Bold)
-                            }
-                        }
-                    }
                     repeat(calendarWeekCount) { week ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
                             repeat(7) { weekday ->
