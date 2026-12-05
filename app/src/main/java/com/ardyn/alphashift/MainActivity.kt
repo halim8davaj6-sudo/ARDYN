@@ -609,7 +609,7 @@ private fun AlphaShiftApp() {
                 }
                 DropdownMenu(expanded=workplaceMenu, onDismissRequest={workplaceMenu=false}) {
                     workplaces.filter { it.isEnabled }.forEach { workplace ->
-                        DropdownMenuItem(text={Text(workplace.name)}, onClick={ { workplaceMenu=false; workplaceId=workplace.id } })
+                        DropdownMenuItem(text={Text(workplace.name)}, onClick={workplaceMenu=false; workplaceId=workplace.id})
                     }
                 }
             }
