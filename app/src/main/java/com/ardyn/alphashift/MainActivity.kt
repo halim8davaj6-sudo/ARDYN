@@ -495,7 +495,6 @@ private fun AlphaShiftApp() {
                 }
             }
             }
-            }
         }
 
         // The hero row now mirrors the reference: assistant portrait on the left, live information rail on the right.
