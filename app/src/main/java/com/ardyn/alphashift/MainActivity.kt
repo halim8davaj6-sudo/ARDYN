@@ -18,6 +18,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
+import android.graphics.BitmapFactory
 import com.ardyn.alphashift.backup.BackupManager
 import com.ardyn.alphashift.backup.BackupScheduler
 import androidx.compose.foundation.BorderStroke
@@ -38,6 +39,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -186,6 +188,16 @@ private fun AlphaShiftApp() {
     var workplace by remember { mutableStateOf<Workplace?>(null) }
     val assistantPrefs=remember(context) { SecurePreferences.get(context,"alpha_assistant_preferences") }
     var avatar by remember { mutableStateOf(assistantPrefs.getString("avatar","مرد") ?: "مرد") }
+    var avatarImageUri by remember { mutableStateOf(assistantPrefs.getString("avatar_image_uri", null)) }
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                avatarImageUri = uri.toString()
+                assistantPrefs.edit().putString("avatar_image_uri", uri.toString()).apply()
+            }
+        }
+    }
     var voice by remember { mutableStateOf(assistantPrefs.getString("voice","زن") ?: "زن") }
     var continuous by remember { mutableStateOf(assistantPrefs.getBoolean("continuous",false)) }
     LaunchedEffect(avatar,voice,continuous) {
@@ -232,12 +244,12 @@ private fun AlphaShiftApp() {
                         }
                         if (workplace != null) WorkplacePage(workplace!!, workplaces) { workplace=null; tab=returnTab }
                         else when(tab) {
-                            0 -> HomePage(workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1}, onColleagues={tab=5})
+                            0 -> HomePage(avatarImageUri, workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1}, onColleagues={tab=5})
                             1 -> WorkplacesPage(workplaces, onOpen={ returnTab=1; workplace=it })
-                            2 -> AssistantPage(avatar, {avatar=it}, voice, {voice=it}, continuous, {continuous=it}, onNavigate={ tab=it; workplace=null })
+                            2 -> AssistantPage(avatar, {avatar=it}, avatarImageUri, { avatarPicker.launch(arrayOf("image/*")) }, { avatarImageUri=null; assistantPrefs.edit().remove("avatar_image_uri").apply() }, voice, {voice=it}, continuous, {continuous=it}, onNavigate={ tab=it; workplace=null })
                             3 -> CalendarPage(workplaces, onOpen={ returnTab=3; workplace=it; tab=1 })
                             5 -> ColleaguesPage(workplaces)
-                            else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
+                            else -> SettingsPage(avatar, {avatar=it}, avatarImageUri, { avatarPicker.launch(arrayOf("image/*")) }, { avatarImageUri=null; assistantPrefs.edit().remove("avatar_image_uri").apply() }, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
                         if (tab != 0 || workplace != null) Text("ALPHA SHIFT  •  نسخه ${BuildConfig.VERSION_NAME}  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
                     }
@@ -359,7 +371,7 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun HomePage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit, onColleagues:()->Unit) {
+@Composable private fun HomePage(avatarImageUri:String?, workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit, onColleagues:()->Unit) {
     val context=LocalContext.current
     val today=JalaliDate.today()
     val todayText=today.formatted()
@@ -437,7 +449,7 @@ private fun AlphaShiftApp() {
         Card(modifier=Modifier.weight(1.15f),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Color(0xCC082D65)),border=BorderStroke(1.5.dp,glow.copy(.8f))) {
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF087CB5),Color(0xFF123B83),Color(0xFF34206F)))).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Box(Modifier.weight(.92f).height(148.dp).background(Brush.radialGradient(listOf(Color(0xFF14DFFF).copy(.58f),Color(0xFF1266D8).copy(.20f),Color.Transparent)),CircleShape),contentAlignment=Alignment.Center) {
-                    RobotAvatar(138.dp)
+                    AlphaAvatar(138.dp, avatarImageUri)
                 }
                 Column(Modifier.weight(1.08f),verticalArrangement=Arrangement.spacedBy(7.dp),horizontalAlignment=Alignment.End) {
                     Text("👋 سلام! من آلفا هستم",color=White,fontSize=14.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.End)
@@ -1279,6 +1291,9 @@ private fun AlphaShiftApp() {
 @Composable private fun AssistantPage(
     avatar:String,
     setAvatar:(String)->Unit,
+    avatarImageUri:String?,
+    onChooseAvatar:()->Unit,
+    onResetAvatar:()->Unit,
     voice:String,
     setVoice:(String)->Unit,
     continuous:Boolean,
@@ -1409,7 +1424,7 @@ private fun AlphaShiftApp() {
                             .background(Brush.radialGradient(listOf(Teal.copy(alpha=.28f), Blue.copy(alpha=.12f), Color.Transparent)),CircleShape)
                             .padding(9.dp),
                         contentAlignment=Alignment.Center
-                    ) { RobotAvatar(142.dp) }
+                    ) { AlphaAvatar(142.dp, avatarImageUri) }
                     Text("من ALPHA هستم", color=White, fontSize=23.sp, fontWeight=FontWeight.Bold)
                     Text("دستیار مدیریت شیفت و برنامه روزانه", color=Muted, fontSize=12.sp)
                     Surface(shape=RoundedCornerShape(50), color=Teal.copy(alpha=.15f), border=BorderStroke(1.dp, Teal.copy(.45f))) {
@@ -1502,7 +1517,7 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun SettingsPage(avatar:String, setAvatar:(String)->Unit, voice:String, setVoice:(String)->Unit, workplaces:List<Workplace>, onWorkplacesChanged:()->Unit) {
+@Composable private fun SettingsPage(avatar:String, setAvatar:(String)->Unit, avatarImageUri:String?, onChooseAvatar:()->Unit, onResetAvatar:()->Unit, voice:String, setVoice:(String)->Unit, workplaces:List<Workplace>, onWorkplacesChanged:()->Unit) {
     var section by remember { mutableStateOf<String?>(null) }
 
     if (section == null) {
@@ -1524,6 +1539,18 @@ private fun AlphaShiftApp() {
                 "assistant" -> {
                     PageTitle("هویت و صدای ALPHA", "شخصی‌سازی ظاهر و صدای دستیار")
                     ChoiceCard("سبک آواتار ALPHA", avatar, listOf("مرد","زن","دوستانه"), setAvatar)
+                    CardBox(border=Teal.copy(.45f)) {
+                        Text("تصویر آواتار", color=Teal, fontWeight=FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                            AlphaAvatar(88.dp, avatarImageUri)
+                            Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                                Text(if (avatarImageUri.isNullOrBlank()) "آواتار پیش‌فرض آلفا فعال است." else "تصویر دلخواه تو فعال است.", color=White, fontSize=11.sp)
+                                Button(onClick=onChooseAvatar, modifier=Modifier.fillMaxWidth()) { Text("انتخاب عکس از گالری") }
+                                OutlinedButton(onClick=onResetAvatar, enabled=!avatarImageUri.isNullOrBlank(), modifier=Modifier.fillMaxWidth()) { Text("بازگشت به آواتار پیش‌فرض") }
+                            }
+                        }
+                        Text("فرمت‌های تصویری رایج؛ انتخاب عکس فقط روی همین دستگاه ذخیره می‌شود.", color=Muted, fontSize=10.sp)
+                    }
                     ChoiceCard("صدای ALPHA", voice, listOf("مرد","زن"), setVoice)
                     val context = LocalContext.current
                     val assistantPrefs = remember(context) { SecurePreferences.get(context,"alpha_assistant_preferences") }
@@ -2089,6 +2116,21 @@ private fun AlphaShiftApp() {
 }
 
 // Restored shared dashboard components required by the 0.6.1 screens.
+
+@Composable private fun AlphaAvatar(size:Dp, imageUri:String?) {
+    val context=LocalContext.current
+    val bitmap=remember(imageUri) {
+        if (imageUri.isNullOrBlank()) null else runCatching {
+            context.contentResolver.openInputStream(Uri.parse(imageUri))?.use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+        }.getOrNull()
+    }
+    if (bitmap != null) {
+        Image(bitmap=bitmap, contentDescription="تصویر آواتار آلفا", modifier=Modifier.size(size), contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+    } else {
+        Image(painter=painterResource(id=R.drawable.alpha_avatar_default), contentDescription="آواتار پیش‌فرض آلفا", modifier=Modifier.size(size), contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+    }
+}
+
 @Composable private fun RobotAvatar(size: Dp) {
     Canvas(Modifier.size(size)) {
         val w=this.size.width; val h=this.size.height
