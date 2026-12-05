@@ -19,8 +19,6 @@ class AlphaEngineCoordinator(
     fun handle(command: String, context: Context): AlphaEngineResult? {
         val normalized = command.trim().lowercase()
         if (normalized.isBlank()) return null
-        return engines.firstNotNullOfOrNull { engine ->
-            runCatching { engine.handle(normalized, context) }.getOrNull()
-        }
+        return engines.firstNotNullOfOrNull { engine -> engine.handle(normalized, context) }
     }
 }
