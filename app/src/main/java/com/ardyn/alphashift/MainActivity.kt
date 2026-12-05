@@ -1242,6 +1242,29 @@ private fun AlphaShiftApp() {
                 command == "صبح بخیر" || command == "عصر بخیر" || command == "شب بخیر" -> {
                 response = "سلام! خوش اومدی. من آلفا هستم؛ آماده‌ام برای مدیریت شیفت‌ها و برنامه روزانه کمکت کنم."
             }
+            (command.contains("امروز") || command.contains("امروزم")) &&
+                (command.contains("شیفت") || command.contains("کار") || command.contains("حضور")) -> {
+                val todayDate = JalaliDate.today().formatted()
+                val workplaces = WorkplaceRepository(context).getAll().filter { it.isEnabled }
+                val todayShifts = ShiftRepository(context).getForDate(todayDate)
+                    .filter { entry -> workplaces.any { it.id == entry.workplaceId } }
+                    .sortedBy { it.start }
+                response = if (todayShifts.isEmpty()) {
+                    "برای امروز ($todayDate) شیفتی در محل‌های کار فعال پیدا نکردم. لطفاً تاریخ و فعال‌بودن محل کار را در تقویم بررسی کن."
+                } else {
+                    val details = todayShifts.joinToString("؛ ") { entry ->
+                        val workplaceName = workplaces.firstOrNull { it.id == entry.workplaceId }?.name ?: "محل کار"
+                        val shiftLabel = when (entry.code) {
+                            ShiftCode.OFF -> "آف"
+                            ShiftCode.H -> "مرخصی استحقاقی"
+                            ShiftCode.S -> "مرخصی استعلاجی"
+                            else -> "شیفت ${entry.code.name}"
+                        }
+                        "$workplaceName: $shiftLabel، ساعت ${entry.start} تا ${entry.end}"
+                    }
+                    "برنامهٔ امروز ($todayDate): $details."
+                }
+            }
             command.contains("تقویم") || command.contains("برنامه") || command.contains("شیفت") || command.contains("ثبت") -> {
                 response="در حال باز کردن تقویم و مدیریت شیفت‌ها."
                 onNavigate(3)
