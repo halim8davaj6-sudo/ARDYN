@@ -61,6 +61,11 @@ import android.icu.util.Calendar as IcuCalendar
 import android.icu.util.TimeZone as IcuTimeZone
 import android.icu.util.ULocale
 import com.ardyn.alphashift.calendar.JalaliDate
+import com.ardyn.alphashift.assistant.AlphaEngineCoordinator
+import com.ardyn.alphashift.assistant.TodayShiftQueryEngine
+import com.ardyn.alphashift.assistant.ColleagueShiftQueryEngine
+import com.ardyn.alphashift.colleagues.ColleagueShift
+import com.ardyn.alphashift.colleagues.ColleagueShiftRepository
 import com.ardyn.alphashift.domain.DefaultWorkplaces
 import com.ardyn.alphashift.domain.WorkplaceRepository
 import com.ardyn.alphashift.domain.Workplace
@@ -227,10 +232,11 @@ private fun AlphaShiftApp() {
                         }
                         if (workplace != null) WorkplacePage(workplace!!, workplaces) { workplace=null; tab=returnTab }
                         else when(tab) {
-                            0 -> HomePage(workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1})
+                            0 -> HomePage(workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1}, onColleagues={tab=5})
                             1 -> WorkplacesPage(workplaces, onOpen={ returnTab=1; workplace=it })
                             2 -> AssistantPage(avatar, {avatar=it}, voice, {voice=it}, continuous, {continuous=it}, onNavigate={ tab=it; workplace=null })
                             3 -> CalendarPage(workplaces, onOpen={ returnTab=3; workplace=it; tab=1 })
+                            5 -> ColleaguesPage(workplaces)
                             else -> SettingsPage(avatar, {avatar=it}, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
                         if (tab != 0 || workplace != null) Text("ALPHA SHIFT  •  نسخه ${BuildConfig.VERSION_NAME}  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
@@ -353,7 +359,7 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun HomePage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit) {
+@Composable private fun HomePage(workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit, onColleagues:()->Unit) {
     val context=LocalContext.current
     val today=JalaliDate.today()
     val todayText=today.formatted()
@@ -564,17 +570,104 @@ private fun AlphaShiftApp() {
                     Text("مشاهده گزارش‌ها  ‹",color=Violet,fontSize=8.sp)
                 }
             }
-            Card(modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2B62)),border=BorderStroke(1.dp,electric.copy(.65f))) {
+            Card(onClick=onColleagues,modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2B62)),border=BorderStroke(1.dp,electric.copy(.65f))) {
                 Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                     Text("همکاران",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
                     Text("♟",color=glow,fontSize=21.sp)
-                    Text("مدیریت همکاران و برنامه‌ها",color=Muted,fontSize=8.sp)
-                    Text("این بخش در حال توسعه است",color=Color(0xFFBBD8F8),fontSize=8.sp)
+                    Text("ثبت برنامه و تطبیق شیفت",color=Muted,fontSize=8.sp)
+                    Text("مدیریت همکاران  ‹",color=Color(0xFFBBD8F8),fontSize=8.sp)
                 }
             }
         }
         Text("ALPHA Shift  •  همراه هوشمند مدیریت شیفت",Modifier.fillMaxWidth(),color=glow.copy(.85f),fontSize=8.sp,textAlign=TextAlign.Center)
         }
+    }
+}
+
+
+@Composable private fun ColleaguesPage(workplaces:List<Workplace>) {
+    val context = LocalContext.current
+    val repository = remember(context) { ColleagueShiftRepository(context) }
+    var entries by remember { mutableStateOf(repository.getAll()) }
+    var name by remember { mutableStateOf("") }
+    var workplaceId by remember(workplaces) { mutableStateOf(workplaces.firstOrNull { it.isEnabled }?.id.orEmpty()) }
+    var date by remember { mutableStateOf(JalaliDate.today().formatted()) }
+    var start by remember { mutableStateOf("07:30") }
+    var end by remember { mutableStateOf("13:30") }
+    var message by remember { mutableStateOf("") }
+    var workplaceMenu by remember { mutableStateOf(false) }
+    val selectedWorkplace = workplaces.firstOrNull { it.id == workplaceId && it.isEnabled }
+
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        PageTitle("مدیریت همکاران", "ثبت برنامه همکاران برای تطبیق شیفت‌های مشترک")
+        CardBox(border=Teal.copy(.55f)) {
+            Text("ثبت برنامه همکار", color=Teal, fontWeight=FontWeight.Bold)
+            OutlinedTextField(value=name, onValueChange={name=it}, label={Text("نام و نام خانوادگی همکار")}, modifier=Modifier.fillMaxWidth(), singleLine=true)
+            Box {
+                OutlinedButton(onClick={workplaceMenu=true}, modifier=Modifier.fillMaxWidth()) {
+                    Text(selectedWorkplace?.name ?: "انتخاب محل کار")
+                }
+                DropdownMenu(expanded=workplaceMenu, onDismissRequest={workplaceMenu=false}) {
+                    workplaces.filter { it.isEnabled }.forEach { workplace ->
+                        DropdownMenuItem(text={Text(workplace.name)}, onClick={workplaceMenu=false; workplaceId=workplace.id})
+                    }
+                }
+            }
+            OutlinedTextField(value=date, onValueChange={date=it}, label={Text("تاریخ شمسی (مثلاً ۱۴۰۵/۰۹/۱۴)")}, modifier=Modifier.fillMaxWidth(), singleLine=true)
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value=start,onValueChange={start=it},label={Text("شروع")},modifier=Modifier.weight(1f),singleLine=true)
+                OutlinedTextField(value=end,onValueChange={end=it},label={Text("پایان")},modifier=Modifier.weight(1f),singleLine=true)
+            }
+            Button(
+                onClick={
+                    runCatching {
+                        require(selectedWorkplace != null) { "ابتدا محل کار را انتخاب کن." }
+                        ColleagueShift(
+                            id=UUID.randomUUID().toString(),
+                            colleagueName=name.trim(),
+                            workplaceId=selectedWorkplace.id,
+                            jalaliDate=normalizeDigits(date.trim()).replace('-', '/'),
+                            start=normalizeDigits(start.trim()),
+                            end=normalizeDigits(end.trim())
+                        )
+                    }.onSuccess { entry ->
+                        repository.upsert(entry)
+                        entries=repository.getAll()
+                        name=""
+                        message="برنامه همکار ذخیره شد."
+                    }.onFailure { error ->
+                        message=error.message ?: "ذخیره برنامه همکار انجام نشد."
+                    }
+                },
+                modifier=Modifier.fillMaxWidth(),
+                enabled=workplaces.any { it.isEnabled }
+            ) { Text("ذخیره برنامه همکار") }
+            if(message.isNotBlank()) Text(message,color=Teal,fontSize=12.sp)
+        }
+        CardBox {
+            Text("برنامه‌های ثبت‌شده",color=Teal,fontWeight=FontWeight.Bold)
+            if(entries.isEmpty()) {
+                Text("هنوز برنامه‌ای برای همکاران ثبت نشده است.",color=Muted,fontSize=12.sp)
+            } else {
+                entries.sortedWith(compareBy({it.jalaliDate},{it.start},{it.colleagueName})).forEach { entry ->
+                    val workplaceName=workplaces.firstOrNull { it.id==entry.workplaceId }?.name ?: "محل کار حذف‌شده"
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                            Text(entry.colleagueName,color=White,fontWeight=FontWeight.Bold)
+                            Text("$workplaceName • \${entry.jalaliDate}",color=Muted,fontSize=11.sp)
+                            Text("\${entry.start} تا \${entry.end}",color=Teal,fontSize=11.sp)
+                        }
+                        TextButton(onClick={
+                            repository.delete(entry.id)
+                            entries=repository.getAll()
+                            message="برنامه همکار حذف شد."
+                        }) { Text("حذف",color=Red) }
+                    }
+                    Divider(color=Muted.copy(.18f))
+                }
+            }
+        }
+        Text("آلفا فقط بر اساس برنامه‌هایی که اینجا ثبت می‌کنی، همکاران دارای ساعت مشترک را تشخیص می‌دهد.",color=Muted,fontSize=11.sp)
     }
 }
 
@@ -1233,37 +1326,26 @@ private fun AlphaShiftApp() {
     LaunchedEffect(response, ttsReady, lastCommand) {
         if (ttsReady && lastCommand.isNotBlank()) speakResponse(response)
     }
+    val engineCoordinator = remember(context) {
+        AlphaEngineCoordinator(listOf(ColleagueShiftQueryEngine(), TodayShiftQueryEngine()))
+    }
     fun executeCommand(raw:String) {
         val command=raw.trim().lowercase()
         lastCommand=raw
+        val engineResult = engineCoordinator.handle(command, context)
         when {
             command == "سلام" || command.startsWith("سلام ") || command.startsWith("سلام،") ||
                 command == "درود" || command.startsWith("درود ") ||
                 command == "صبح بخیر" || command == "عصر بخیر" || command == "شب بخیر" -> {
                 response = "سلام! خوش اومدی. من آلفا هستم؛ آماده‌ام برای مدیریت شیفت‌ها و برنامه روزانه کمکت کنم."
             }
-            (command.contains("امروز") || command.contains("امروزم")) &&
-                (command.contains("شیفت") || command.contains("کار") || command.contains("حضور")) -> {
-                val todayDate = JalaliDate.today().formatted()
-                val workplaces = WorkplaceRepository(context).getAll().filter { it.isEnabled }
-                val todayShifts = ShiftRepository(context).getForDate(todayDate)
-                    .filter { entry -> workplaces.any { it.id == entry.workplaceId } }
-                    .sortedBy { it.start }
-                response = if (todayShifts.isEmpty()) {
-                    "برای امروز ($todayDate) شیفتی در محل‌های کار فعال پیدا نکردم. لطفاً تاریخ و فعال‌بودن محل کار را در تقویم بررسی کن."
-                } else {
-                    val details = todayShifts.joinToString("؛ ") { entry ->
-                        val workplaceName = workplaces.firstOrNull { it.id == entry.workplaceId }?.name ?: "محل کار"
-                        val shiftLabel = when (entry.code) {
-                            ShiftCode.OFF -> "آف"
-                            ShiftCode.H -> "مرخصی استحقاقی"
-                            ShiftCode.S -> "مرخصی استعلاجی"
-                            else -> "شیفت ${entry.code.name}"
-                        }
-                        "$workplaceName: $shiftLabel، ساعت ${entry.start} تا ${entry.end}"
-                    }
-                    "برنامهٔ امروز ($todayDate): $details."
-                }
+            engineResult != null -> {
+                response = engineResult.response
+                engineResult.navigateTo?.let(onNavigate)
+            }
+            command.contains("همکار") -> {
+                response = "در حال باز کردن بخش مدیریت همکاران."
+                onNavigate(5)
             }
             command.contains("تقویم") || command.contains("برنامه") || command.contains("شیفت") || command.contains("ثبت") -> {
                 response="در حال باز کردن تقویم و مدیریت شیفت‌ها."
