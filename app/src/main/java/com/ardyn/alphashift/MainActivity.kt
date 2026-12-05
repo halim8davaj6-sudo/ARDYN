@@ -609,7 +609,7 @@ private fun AlphaShiftApp() {
                 }
                 DropdownMenu(expanded=workplaceMenu, onDismissRequest={workplaceMenu=false}) {
                     workplaces.filter { it.isEnabled }.forEach { workplace ->
-                        DropdownMenuItem(text={Text(workplace.name)}, onClick={workplaceMenu=false; workplaceId=workplace.id})
+                        DropdownMenuItem(text={Text(workplace.name)}, onClick={ { workplaceMenu=false; workplaceId=workplace.id } })
                     }
                 }
             }
@@ -654,8 +654,8 @@ private fun AlphaShiftApp() {
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                             Text(entry.colleagueName,color=White,fontWeight=FontWeight.Bold)
-                            Text("$workplaceName • \${entry.jalaliDate}",color=Muted,fontSize=11.sp)
-                            Text("\${entry.start} تا \${entry.end}",color=Teal,fontSize=11.sp)
+                            Text("$workplaceName • ${entry.jalaliDate}",color=Muted,fontSize=11.sp)
+                            Text("${entry.start} تا ${entry.end}",color=Teal,fontSize=11.sp)
                         }
                         TextButton(onClick={
                             repository.delete(entry.id)
