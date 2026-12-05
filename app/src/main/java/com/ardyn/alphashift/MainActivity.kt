@@ -1237,6 +1237,11 @@ private fun AlphaShiftApp() {
         val command=raw.trim().lowercase()
         lastCommand=raw
         when {
+            command == "سلام" || command.startsWith("سلام ") || command.startsWith("سلام،") ||
+                command == "درود" || command.startsWith("درود ") ||
+                command == "صبح بخیر" || command == "عصر بخیر" || command == "شب بخیر" -> {
+                response = "سلام! خوش اومدی. من آلفا هستم؛ آماده‌ام برای مدیریت شیفت‌ها و برنامه روزانه کمکت کنم."
+            }
             command.contains("تقویم") || command.contains("برنامه") || command.contains("شیفت") || command.contains("ثبت") -> {
                 response="در حال باز کردن تقویم و مدیریت شیفت‌ها."
                 onNavigate(3)
@@ -1253,7 +1258,7 @@ private fun AlphaShiftApp() {
                 response="در حال بازگشت به داشبورد."
                 onNavigate(0)
             }
-            else -> response="فرمان دریافت شد؛ اجرای هوشمند این دستور هنوز در نسخه ۰.۶.۱ پشتیبانی نمی‌شود."
+            else -> response="این فرمان هنوز به قابلیت مشخصی متصل نشده است. می‌توانی از فرمان‌های پایهٔ نمایش‌داده‌شده استفاده کنی."
         }
     }
     val voiceLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -1358,7 +1363,7 @@ private fun AlphaShiftApp() {
             }
         }
         ChoiceCard("ظاهر دستیار", avatar, listOf("مرد","زن"), setAvatar)
-        ChoiceCard("صدای ترجیحی دستیار (پخش صوتی در مرحله بعد)", voice, listOf("مرد","زن"), setVoice)
+        ChoiceCard("ترجیح زیر و بمی صدای دستیار", voice, listOf("مرد","زن"), setVoice)
         CardBox {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
