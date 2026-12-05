@@ -1353,7 +1353,7 @@ private fun AlphaShiftApp() {
             command == "سلام" || command.startsWith("سلام ") || command.startsWith("سلام،") ||
                 command == "درود" || command.startsWith("درود ") ||
                 command == "صبح بخیر" || command == "عصر بخیر" || command == "شب بخیر" -> {
-                response = "سلام! خوش اومدی. من آلفا هستم؛ آماده‌ام برای مدیریت شیفت‌ها و برنامه روزانه کمکت کنم."
+                response = "سلام! خوش اومدی."
             }
             engineResult != null -> {
                 response = engineResult.response
