@@ -244,7 +244,7 @@ private fun AlphaShiftApp() {
                         }
                         if (workplace != null) WorkplacePage(workplace!!, workplaces) { workplace=null; tab=returnTab }
                         else when(tab) {
-                            0 -> HomePage(avatarImageUri, workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1}, onColleagues={tab=5})
+                            0 -> HomePage(avatar, avatarImageUri, workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1}, onColleagues={tab=5})
                             1 -> WorkplacesPage(workplaces, onOpen={ returnTab=1; workplace=it })
                             2 -> AssistantPage(avatar, {avatar=it}, avatarImageUri, { avatarPicker.launch(arrayOf("image/*")) }, { avatarImageUri=null; assistantPrefs.edit().remove("avatar_image_uri").apply() }, voice, {voice=it}, continuous, {continuous=it}, onNavigate={ tab=it; workplace=null })
                             3 -> CalendarPage(workplaces, onOpen={ returnTab=3; workplace=it; tab=1 })
@@ -371,7 +371,7 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun HomePage(avatarImageUri:String?, workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit, onColleagues:()->Unit) {
+@Composable private fun HomePage(avatar:String, avatarImageUri:String?, workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit, onColleagues:()->Unit) {
     val context=LocalContext.current
     val today=JalaliDate.today()
     val todayText=today.formatted()
@@ -449,7 +449,7 @@ private fun AlphaShiftApp() {
         Card(modifier=Modifier.weight(1.15f),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Color(0xCC082D65)),border=BorderStroke(1.5.dp,glow.copy(.8f))) {
             Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF087CB5),Color(0xFF123B83),Color(0xFF34206F)))).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Box(Modifier.weight(.92f).height(148.dp).background(Brush.radialGradient(listOf(Color(0xFF14DFFF).copy(.58f),Color(0xFF1266D8).copy(.20f),Color.Transparent)),CircleShape),contentAlignment=Alignment.Center) {
-                    AlphaAvatar(138.dp, avatarImageUri)
+                    AlphaAvatar(138.dp, avatarImageUri, avatar)
                 }
                 Column(Modifier.weight(1.08f),verticalArrangement=Arrangement.spacedBy(7.dp),horizontalAlignment=Alignment.End) {
                     Text("👋 سلام! من آلفا هستم",color=White,fontSize=14.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.End)
@@ -1424,7 +1424,7 @@ private fun AlphaShiftApp() {
                             .background(Brush.radialGradient(listOf(Teal.copy(alpha=.28f), Blue.copy(alpha=.12f), Color.Transparent)),CircleShape)
                             .padding(9.dp),
                         contentAlignment=Alignment.Center
-                    ) { AlphaAvatar(142.dp, avatarImageUri) }
+                    ) { AlphaAvatar(142.dp, avatarImageUri, avatar) }
                     Text("من ALPHA هستم", color=White, fontSize=23.sp, fontWeight=FontWeight.Bold)
                     Text("دستیار مدیریت شیفت و برنامه روزانه", color=Muted, fontSize=12.sp)
                     Surface(shape=RoundedCornerShape(50), color=Teal.copy(alpha=.15f), border=BorderStroke(1.dp, Teal.copy(.45f))) {
@@ -1542,7 +1542,7 @@ private fun AlphaShiftApp() {
                     CardBox(border=Teal.copy(.45f)) {
                         Text("تصویر آواتار", color=Teal, fontWeight=FontWeight.Bold)
                         Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                            AlphaAvatar(88.dp, avatarImageUri)
+                            AlphaAvatar(88.dp, avatarImageUri, avatar)
                             Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(7.dp)) {
                                 Text(if (avatarImageUri.isNullOrBlank()) "آواتار پیش‌فرض آلفا فعال است." else "تصویر دلخواه تو فعال است.", color=White, fontSize=11.sp)
                                 Button(onClick=onChooseAvatar, modifier=Modifier.fillMaxWidth()) { Text("انتخاب عکس از گالری") }
@@ -2117,7 +2117,7 @@ private fun AlphaShiftApp() {
 
 // Restored shared dashboard components required by the 0.6.1 screens.
 
-@Composable private fun AlphaAvatar(size:Dp, imageUri:String?) {
+@Composable private fun AlphaAvatar(size:Dp, imageUri:String?, style:String = "مرد") {
     val context=LocalContext.current
     val bitmap=remember(imageUri) {
         if (imageUri.isNullOrBlank()) null else runCatching {
@@ -2127,7 +2127,7 @@ private fun AlphaShiftApp() {
     if (bitmap != null) {
         Image(bitmap=bitmap, contentDescription="تصویر آواتار آلفا", modifier=Modifier.size(size), contentScale=androidx.compose.ui.layout.ContentScale.Crop)
     } else {
-        Image(painter=painterResource(id=R.drawable.alpha_avatar_default), contentDescription="آواتار پیش‌فرض آلفا", modifier=Modifier.size(size), contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+        Image(painter=painterResource(id=when(style) { "زن" -> R.drawable.alpha_avatar_female; "دوستانه" -> R.drawable.alpha_avatar_friendly; else -> R.drawable.alpha_avatar_default }), contentDescription="آواتار پیش‌فرض آلفا", modifier=Modifier.size(size), contentScale=androidx.compose.ui.layout.ContentScale.Crop)
     }
 }
 
