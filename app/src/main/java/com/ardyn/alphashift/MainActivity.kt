@@ -389,7 +389,7 @@ private fun AlphaShiftApp() {
     }
     val calendarWeekCount=(firstWeekdayOffset+monthDayCount+6)/7
     val monthMinutes=monthEntries.sumOf { runCatching { it.durationMinutes() }.getOrDefault(0) }
-    val nextEntry=entries.filter { it.jalaliDate>=todayText }.minByOrNull { it.jalaliDate+it.start }
+    val nextEntry=entries.filter { it.jalaliDate>todayText }.minByOrNull { it.jalaliDate+it.start }
     val glow=Color(0xFF16DDF4)
     val electric=Color(0xFF087BFF)
     val deep=Color(0xFF071A49)
@@ -465,18 +465,35 @@ private fun AlphaShiftApp() {
                     Text("تقویم شمسی",color=Color(0xFFB7D5F5),fontSize=8.sp)
                 }
             }
-            Card(modifier=Modifier.fillMaxWidth().clickable { onCalendar() },shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF09265C)),border=BorderStroke(1.2.dp,glow.copy(.7f))) {
-                Column(Modifier.fillMaxWidth().padding(10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                    Text("کیفیت شیفت امروز",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    if(todayEntries.isEmpty()) {
-                        Text("—",color=glow,fontSize=25.sp,fontWeight=FontWeight.Black)
-                        Text("شیفتی ثبت نشده",color=Muted,fontSize=9.sp)
-                    } else todayEntries.forEach { entry ->
-                        Text(entry.code.name,color=glow,fontSize=23.sp,fontWeight=FontWeight.Black)
-                        Text(entry.start+" – "+entry.end,color=White,fontSize=9.sp,fontWeight=FontWeight.Bold)
-                        Text(active.firstOrNull { it.id==entry.workplaceId }?.name ?: "محل کار",color=Muted,fontSize=8.sp)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.Stretch) {
+                Card(modifier=Modifier.weight(1f).clickable { onCalendar() },shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF09265C)),border=BorderStroke(1.2.dp,glow.copy(.8f))) {
+                    Column(Modifier.fillMaxWidth().padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                        Text("شیفت امروز",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                        if(todayEntries.isEmpty()) {
+                            Text("—",color=glow,fontSize=22.sp,fontWeight=FontWeight.Black)
+                            Text("شیفتی ثبت نشده",color=Muted,fontSize=8.sp)
+                        } else todayEntries.forEach { entry ->
+                            Text(entry.code.name,color=glow,fontSize=21.sp,fontWeight=FontWeight.Black)
+                            Text(entry.start+" – "+entry.end,color=White,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                            Text(active.firstOrNull { it.id==entry.workplaceId }?.name ?: "محل کار",color=Muted,fontSize=8.sp,maxLines=1)
+                        }
                     }
                 }
+                Card(modifier=Modifier.weight(1f).clickable { onCalendar() },shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF101F5B)),border=BorderStroke(1.2.dp,Violet.copy(.85f))) {
+                    Column(Modifier.fillMaxWidth().padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                        Text("شیفت بعدی",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                        if(nextEntry==null) {
+                            Text("—",color=Violet,fontSize=22.sp,fontWeight=FontWeight.Black)
+                            Text("شیفت آینده ثبت نشده",color=Muted,fontSize=8.sp,textAlign=TextAlign.Center)
+                        } else {
+                            Text(nextEntry.code.name,color=Violet,fontSize=21.sp,fontWeight=FontWeight.Black)
+                            Text(nextEntry.start+" – "+nextEntry.end,color=White,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                            Text(nextEntry.jalaliDate,color=Color(0xFFD8CCFF),fontSize=8.sp)
+                            Text(active.firstOrNull { it.id==nextEntry.workplaceId }?.name ?: "محل کار",color=Muted,fontSize=8.sp,maxLines=1)
+                        }
+                    }
+                }
+            }
             }
             }
         }
