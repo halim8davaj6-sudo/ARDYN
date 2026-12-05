@@ -31,9 +31,9 @@ class TodayShiftQueryEngine : AlphaFeatureEngine {
                 ShiftCode.OFF -> "آف"
                 ShiftCode.H -> "مرخصی استحقاقی"
                 ShiftCode.S -> "مرخصی استعلاجی"
-                else -> "شیفت \${entry.code.name}"
+                else -> "شیفت ${entry.code.name}"
             }
-            "\${workplace}: \${label}، ساعت \${entry.start} تا \${entry.end}"
+            "${workplace}: ${label}، ساعت ${entry.start} تا ${entry.end}"
         }
         return AlphaEngineResult("برنامهٔ امروز ($today): $details.")
     }
@@ -65,7 +65,7 @@ class ColleagueShiftQueryEngine : AlphaFeatureEngine {
 
         val matches = colleagueEntries.filter { colleague ->
             ownShifts.any { own -> colleague.overlaps(own) }
-        }.distinctBy { colleague -> "\${colleague.colleagueName}|\${colleague.workplaceId}" }
+        }.distinctBy { colleague -> "${colleague.colleagueName}|${colleague.workplaceId}" }
 
         if (matches.isEmpty()) {
             return AlphaEngineResult("در اطلاعات ثبت‌شده، همکار دارای ساعت مشترک با شیفت امروزت پیدا نکردم.")
@@ -73,7 +73,7 @@ class ColleagueShiftQueryEngine : AlphaFeatureEngine {
 
         val details = matches.joinToString("؛ ") { colleague ->
             val workplace = workplaces.firstOrNull { it.id == colleague.workplaceId }?.name ?: "محل کار"
-            "\${workplace}: \${colleague.colleagueName} (\${colleague.start} تا \${colleague.end})"
+            "${workplace}: ${colleague.colleagueName} (${colleague.start} تا ${colleague.end})"
         }
         return AlphaEngineResult("همکاران دارای شیفت هم‌زمان امروزت: $details.")
     }
