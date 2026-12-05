@@ -465,7 +465,7 @@ private fun AlphaShiftApp() {
                     Text("تقویم شمسی",color=Color(0xFFB7D5F5),fontSize=8.sp)
                 }
             }
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.Stretch) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
                 Card(modifier=Modifier.weight(1f).clickable { onCalendar() },shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF09265C)),border=BorderStroke(1.2.dp,glow.copy(.8f))) {
                     Column(Modifier.fillMaxWidth().padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
                         Text("شیفت امروز",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
