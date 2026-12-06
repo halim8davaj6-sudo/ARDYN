@@ -187,7 +187,7 @@ private fun AlphaShiftApp() {
     var returnTab by remember { mutableIntStateOf(0) }
     var workplace by remember { mutableStateOf<Workplace?>(null) }
     val assistantPrefs=remember(context) { SecurePreferences.get(context,"alpha_assistant_preferences") }
-    var avatar by remember { mutableStateOf(assistantPrefs.getString("avatar","مرد") ?: "مرد") }
+    var avatar by remember { mutableStateOf(assistantPrefs.getString("avatar","ربات") ?: "ربات") }
     var avatarImageUri by remember { mutableStateOf(assistantPrefs.getString("avatar_image_uri", null)) }
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -578,7 +578,7 @@ private fun AlphaShiftApp() {
         // Main action cards.
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
             HomeShortcut("مدیریت شیفت‌ها","ثبت و ویرایش","▦",glow,Modifier.weight(1f),onCalendar)
-            HomeShortcut("مسیر و رفت‌وآمد","مسیر محل کار","⌖",electric,Modifier.weight(1f),onWorkplaces)
+            HomeShortcut("مسیر و رفت‌وآمد","در حال توسعه","⌖",electric,Modifier.weight(1f),null)
             HomeShortcut("برنامه روزانه","در حال توسعه","☷",Violet,Modifier.weight(1f),null)
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -1538,7 +1538,7 @@ private fun AlphaShiftApp() {
             when(section) {
                 "assistant" -> {
                     PageTitle("هویت و صدای ALPHA", "شخصی‌سازی ظاهر و صدای دستیار")
-                    ChoiceCard("سبک آواتار ALPHA", avatar, listOf("مرد","زن","دوستانه"), setAvatar)
+                    ChoiceCard("سبک آواتار ALPHA", avatar, listOf("ربات","مرد","زن","دوستانه"), setAvatar)
                     CardBox(border=Teal.copy(.45f)) {
                         Text("تصویر آواتار", color=Teal, fontWeight=FontWeight.Bold)
                         Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(14.dp)) {
@@ -2150,6 +2150,8 @@ private fun AlphaShiftApp() {
     }
     if (bitmap != null) {
         Image(bitmap=bitmap, contentDescription="تصویر آواتار آلفا", modifier=Modifier.size(size), contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+    } else if (style == "ربات") {
+        RobotAvatar(size)
     } else {
         Image(painter=painterResource(id=when(style) { "زن" -> R.drawable.alpha_avatar_female; "دوستانه" -> R.drawable.alpha_avatar_friendly; else -> R.drawable.alpha_avatar_default }), contentDescription="آواتار پیش‌فرض آلفا", modifier=Modifier.size(size), contentScale=androidx.compose.ui.layout.ContentScale.Crop)
     }
