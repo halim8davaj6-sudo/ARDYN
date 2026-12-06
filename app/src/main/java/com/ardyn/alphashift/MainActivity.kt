@@ -576,8 +576,9 @@ private fun AlphaShiftApp() {
         }
 
         // Main action cards.
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             HomeShortcut("مدیریت شیفت‌ها","ثبت و ویرایش","▦",glow,Modifier.weight(1f),onCalendar)
+            HomeShortcut("آرشیو شیفت‌ها","مشاهده سوابق","▤",Violet,Modifier.weight(1f),onCalendar)
             HomeShortcut("مسیر و رفت‌وآمد","در حال توسعه","⌖",electric,Modifier.weight(1f),null)
             HomeShortcut("برنامه روزانه","در حال توسعه","☷",Violet,Modifier.weight(1f),null)
         }
@@ -597,6 +598,25 @@ private fun AlphaShiftApp() {
                     Text("ثبت برنامه و تطبیق شیفت",color=Muted,fontSize=8.sp)
                     Text("مدیریت همکاران  ‹",color=Color(0xFFBBD8F8),fontSize=8.sp)
                 }
+            }
+        }
+        Card(
+            modifier=Modifier.fillMaxWidth(),
+            shape=RoundedCornerShape(20.dp),
+            colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2A63)),
+            border=BorderStroke(1.dp,glow.copy(.65f))
+        ) {
+            Row(
+                Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF102B68),Color(0xFF075C9B),Color(0xFF17265D)))).padding(12.dp),
+                verticalAlignment=Alignment.CenterVertically,
+                horizontalArrangement=Arrangement.spacedBy(12.dp)
+            ) {
+                Text("🏛",color=glow,fontSize=34.sp)
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text("گنبد قابوس",color=White,fontSize=13.sp,fontWeight=FontWeight.Black)
+                    Text("میراث تاریخی گلستان",color=Color(0xFFD4E8FF),fontSize=9.sp)
+                }
+                Text("گلستان",color=glow,fontSize=10.sp,fontWeight=FontWeight.Bold)
             }
         }
         Text("ALPHA Shift  •  همراه هوشمند مدیریت شیفت",Modifier.fillMaxWidth(),color=glow.copy(.85f),fontSize=8.sp,textAlign=TextAlign.Center)
