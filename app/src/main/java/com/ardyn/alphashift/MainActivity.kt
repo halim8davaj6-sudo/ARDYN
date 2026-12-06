@@ -244,7 +244,7 @@ private fun AlphaShiftApp() {
                         }
                         if (workplace != null) WorkplacePage(workplace!!, workplaces) { workplace=null; tab=returnTab }
                         else when(tab) {
-                            0 -> HomePage(avatar, avatarImageUri, workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1}, onColleagues={tab=5})
+                            0 -> HomePage(avatar, avatarImageUri, workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1}, onColleagues={tab=5}, onSettings={tab=4})
                             1 -> WorkplacesPage(workplaces, onOpen={ returnTab=1; workplace=it })
                             2 -> AssistantPage(avatar, {avatar=it}, avatarImageUri, { avatarPicker.launch(arrayOf("image/*")) }, { avatarImageUri=null; assistantPrefs.edit().remove("avatar_image_uri").apply() }, voice, {voice=it}, continuous, {continuous=it}, onNavigate={ tab=it; workplace=null })
                             3 -> CalendarPage(workplaces, onOpen={ returnTab=3; workplace=it; tab=1 })
@@ -371,7 +371,7 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun HomePage(avatar:String, avatarImageUri:String?, workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit, onColleagues:()->Unit) {
+@Composable private fun HomePage(avatar:String, avatarImageUri:String?, workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit, onColleagues:()->Unit, onSettings:()->Unit) {
     val context=LocalContext.current
     val today=JalaliDate.today()
     val todayText=today.formatted()
@@ -422,6 +422,7 @@ private fun AlphaShiftApp() {
                 val scaledHeight = (placeable.height * scale).roundToInt()
                 layout(placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth), scaledHeight.coerceIn(constraints.minHeight, constraints.maxHeight)) {
                     placeable.placeWithLayer(0, 0) {
+                        scaleX = scale
                         scaleY = scale
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
                     }
@@ -440,7 +441,7 @@ private fun AlphaShiftApp() {
                 Text("Smart Assistant  •  Shift Manager",color=Color(0xFFBDEFFF),fontSize=8.sp,fontWeight=FontWeight.Bold)
             }
             Text("●",color=glow,fontSize=13.sp)
-            Text("⚙",color=White,fontSize=21.sp,modifier=Modifier.padding(horizontal=9.dp))
+            Text("⚙",color=White,fontSize=21.sp,modifier=Modifier.clickable { onSettings() }.padding(horizontal=9.dp))
             Text("⋮",color=White,fontSize=23.sp)
         }
 
