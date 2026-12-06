@@ -203,13 +203,15 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
-          sha256sum "$APK" | tee "$APK.sha256"
+          VERSIONED_APK="app/build/outputs/apk/debug/ALPHA-Shift-preview6-v6.apk"
+          cp "$APK" "$VERSIONED_APK"
+          sha256sum "$VERSIONED_APK" | tee "$VERSIONED_APK.sha256"
       - name: Upload signed APK and checksum
         uses: actions/upload-artifact@v4
         with:
           name: alpha-shift-0.6.11-preview6-manual-emulator-signed-apk
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/debug/app-debug.apk.sha256
+            app/build/outputs/apk/debug/ALPHA-Shift-preview6-v6.apk
+            app/build/outputs/apk/debug/ALPHA-Shift-preview6-v6.apk.sha256
           if-no-files-found: error
           retention-days: 14
