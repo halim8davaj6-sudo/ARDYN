@@ -3,6 +3,7 @@ package com.ardyn.alphashift.domain
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import com.ardyn.alphashift.shift.ShiftRepository
 
 /**
  * Offline-first user-configurable workplaces.
@@ -10,7 +11,8 @@ import org.json.JSONObject
  * disable either one, rename it, or add any number of custom workplaces.
  */
 class WorkplaceRepository(context: Context) {
-    private val prefs = com.ardyn.alphashift.SecurePreferences.get(context.applicationContext,"alpha_shift_workplaces")
+    private val appContext = context.applicationContext
+    private val prefs = com.ardyn.alphashift.SecurePreferences.get(appContext,"alpha_shift_workplaces")
 
     @Synchronized
     fun getAll(): List<Workplace> {
@@ -56,6 +58,9 @@ class WorkplaceRepository(context: Context) {
         val target = getAll().firstOrNull { it.id == id } ?: return
         require(target.category == WorkplaceCategory.CUSTOM) {
             "محل‌های کاری پیش‌فرض حذف نمی‌شوند؛ می‌توانی آن‌ها را غیرفعال کنی."
+        }
+        require(ShiftRepository(appContext).getForWorkplace(id).isEmpty()) {
+            "این محل کار سوابق شیفت دارد؛ برای حفظ سوابق، ابتدا آن‌ها را آرشیو یا منتقل کن."
         }
         saveAll(getAll().filterNot { it.id == id })
     }
