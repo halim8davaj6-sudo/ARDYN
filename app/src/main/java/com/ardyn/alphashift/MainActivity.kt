@@ -502,75 +502,62 @@ private fun AlphaShiftApp() {
         }
 
         // The hero row now mirrors the reference: assistant portrait on the left, live information rail on the right.
-        // Calendar preview and the two workplaces.
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.Top) {
-            Card(modifier=Modifier.weight(1.35f).clickable { onCalendar() },shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF08265E)),border=BorderStroke(1.3.dp,glow.copy(.85f))) {
-                Column(Modifier.fillMaxWidth().padding(9.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        Text("تقویم و برنامه شیفت",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
-                        Spacer(Modifier.weight(1f))
-                        Text("▦",color=glow,fontSize=20.sp)
+        // Full-width monthly calendar, followed by two horizontal workplace cards.
+        Card(modifier=Modifier.fillMaxWidth().clickable { onCalendar() },shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF08265E)),border=BorderStroke(1.3.dp,glow.copy(.85f))) {
+            Column(Modifier.fillMaxWidth().padding(9.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text("تقویم و برنامه شیفت",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("▦",color=glow,fontSize=20.sp)
+                }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                    listOf("ش","ی","د","س","چ","پ","ج").forEach { day ->
+                        Box(Modifier.weight(1f).background(Color(0xFF17417E),RoundedCornerShape(5.dp)).padding(vertical=5.dp),contentAlignment=Alignment.Center) {
+                            Text(day,color=Color(0xFFD7E9FF),fontSize=8.sp,fontWeight=FontWeight.Bold)
+                        }
                     }
-                    Text(todayText,color=glow,fontSize=13.sp,fontWeight=FontWeight.Black)
+                }
+                repeat(calendarWeekCount) { week ->
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-                        listOf("ش","ی","د","س","چ","پ","ج").forEach { day ->
-                            Box(Modifier.weight(1f).background(Color(0xFF17417E),RoundedCornerShape(5.dp)).padding(vertical=5.dp),contentAlignment=Alignment.Center) {
-                                Text(day,color=Color(0xFFD7E9FF),fontSize=8.sp,fontWeight=FontWeight.Bold)
-                            }
-                        }
-                    }
-                    // A real Solar Hijri month grid: weekday alignment and every day are shown,
-                    // while registered shifts are marked inside their corresponding date cells.
-                    repeat(calendarWeekCount) { week ->
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-                            repeat(7) { weekday ->
-                                val dayNumber=week*7+weekday-firstWeekdayOffset+1
-                                if(dayNumber in 1..monthDayCount) {
-                                    val dayEntries=monthEntriesByDay[dayNumber].orEmpty()
-                                    val isToday=dayNumber==today.day
-                                    Column(
-                                        Modifier.weight(1f).height(40.dp)
-                                            .background(
-                                                when {
-                                                    isToday -> Color(0xFF0877D8)
-                                                    dayEntries.isNotEmpty() -> Color(0xFF12447B)
-                                                    else -> Color(0xFF0D2B61)
-                                                },
-                                                RoundedCornerShape(6.dp)
-                                            )
-                                            .padding(top=3.dp),
-                                        horizontalAlignment=Alignment.CenterHorizontally,
-                                        verticalArrangement=Arrangement.spacedBy(1.dp)
-                                    ) {
-                                        Text(dayNumber.toString(),color=if(isToday) Color.White else Color(0xFFE2F0FF),fontSize=9.sp,fontWeight=if(isToday || dayEntries.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
-                                        Text(dayEntries.firstOrNull()?.code?.name ?: " ",color=glow,fontSize=7.sp,fontWeight=FontWeight.Black,maxLines=1)
-                                    }
-                                } else {
-                                    Spacer(Modifier.weight(1f).height(34.dp))
+                        repeat(7) { weekday ->
+                            val dayNumber=week*7+weekday-firstWeekdayOffset+1
+                            if(dayNumber in 1..monthDayCount) {
+                                val dayEntries=monthEntriesByDay[dayNumber].orEmpty()
+                                val isToday=dayNumber==today.day
+                                Column(
+                                    Modifier.weight(1f).height(39.dp)
+                                        .background(when { isToday -> Color(0xFF0877D8); dayEntries.isNotEmpty() -> Color(0xFF12447B); else -> Color(0xFF0D2B61) },RoundedCornerShape(6.dp))
+                                        .padding(top=3.dp),
+                                    horizontalAlignment=Alignment.CenterHorizontally,
+                                    verticalArrangement=Arrangement.spacedBy(1.dp)
+                                ) {
+                                    Text(dayNumber.toString(),color=if(isToday) Color.White else Color(0xFFE2F0FF),fontSize=9.sp,fontWeight=if(isToday || dayEntries.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
+                                    Text(dayEntries.firstOrNull()?.code?.name ?: " ",color=glow,fontSize=7.sp,fontWeight=FontWeight.Black,maxLines=1)
                                 }
-                            }
+                            } else Spacer(Modifier.weight(1f).height(34.dp))
                         }
                     }
-                    if(monthEntries.isEmpty()) {
-                        Text("برای این ماه هنوز شیفتی ثبت نشده است.",color=Muted,fontSize=8.sp)
-                    }
+                }
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                    Text(todayText,color=glow,fontSize=11.sp,fontWeight=FontWeight.Black)
+                    Spacer(Modifier.weight(1f))
                     Text("مشاهده تقویم کامل  ‹",color=glow,fontSize=9.sp,fontWeight=FontWeight.Bold)
                 }
             }
-            Column(Modifier.weight(.9f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Card(modifier=Modifier.fillMaxWidth().clickable { if(emergency!=null) onOpen(emergency) else onWorkplaces() },shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF092C65)),border=BorderStroke(1.dp,electric.copy(.8f))) {
-                    Column(Modifier.fillMaxWidth().padding(9.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                        Text("اورژانس ۱۱۵",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                        Text("🔴",color=Red,fontSize=13.sp)
-                        Text(emergency?.name ?: "محل کار اول",color=Color(0xFFDCEEFF),fontSize=8.sp)
-                    }
+        }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Card(modifier=Modifier.weight(1f).clickable { if(emergency!=null) onOpen(emergency) else onWorkplaces() },shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF092C65)),border=BorderStroke(1.dp,electric.copy(.8f))) {
+                Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text("اورژانس ۱۱۵",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    Text("🚑",color=Red,fontSize=22.sp)
+                    Text(emergency?.name ?: "محل کار اول",color=Color(0xFFDCEEFF),fontSize=8.sp,maxLines=1)
                 }
-                Card(modifier=Modifier.fillMaxWidth().clickable { if(clinic!=null) onOpen(clinic) else onWorkplaces() },shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF092C65)),border=BorderStroke(1.dp,glow.copy(.7f))) {
-                    Column(Modifier.fillMaxWidth().padding(9.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                        Text("درمانگاه",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                        Text("🔵",color=glow,fontSize=13.sp)
-                        Text(clinic?.name ?: "تأمین اجتماعی",color=Color(0xFFDCEEFF),fontSize=8.sp)
-                    }
+            }
+            Card(modifier=Modifier.weight(1f).clickable { if(clinic!=null) onOpen(clinic) else onWorkplaces() },shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF092C65)),border=BorderStroke(1.dp,glow.copy(.7f))) {
+                Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text("درمانگاه تأمین اجتماعی",color=White,fontSize=10.sp,fontWeight=FontWeight.Bold,maxLines=1)
+                    Text("🏥",color=glow,fontSize=22.sp)
+                    Text(clinic?.name ?: "محل کار دوم",color=Color(0xFFDCEEFF),fontSize=8.sp,maxLines=1)
                 }
             }
         }
