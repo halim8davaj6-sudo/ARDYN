@@ -373,6 +373,7 @@ private fun AlphaShiftApp() {
 
 @Composable private fun HomePage(avatar:String, avatarImageUri:String?, workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit, onColleagues:()->Unit, onSettings:()->Unit) {
     val context=LocalContext.current
+    var showMoreMenu by remember { mutableStateOf(false) }
     val today=JalaliDate.today()
     val todayText=today.formatted()
     var liveClock by remember { mutableStateOf(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))) }
@@ -423,7 +424,16 @@ private fun AlphaShiftApp() {
             }
             Text("●",color=glow,fontSize=13.sp)
             Text("⚙",color=White,fontSize=21.sp,modifier=Modifier.clickable { onSettings() }.padding(horizontal=9.dp))
-            Text("⋮",color=White,fontSize=23.sp)
+            Box {
+                Text("⋮",color=White,fontSize=23.sp,modifier=Modifier.clickable { showMoreMenu=true }.padding(horizontal=8.dp))
+                DropdownMenu(expanded=showMoreMenu,onDismissRequest={showMoreMenu=false}) {
+                    DropdownMenuItem(text={Text("تقویم و شیفت‌ها")},onClick={showMoreMenu=false;onCalendar()})
+                    DropdownMenuItem(text={Text("محل‌های کار")},onClick={showMoreMenu=false;onWorkplaces()})
+                    DropdownMenuItem(text={Text("همکاران")},onClick={showMoreMenu=false;onColleagues()})
+                    DropdownMenuItem(text={Text("دستیار آلفا")},onClick={showMoreMenu=false;onAssistant()})
+                    DropdownMenuItem(text={Text("تنظیمات")},onClick={showMoreMenu=false;onSettings()})
+                }
+            }
         }
 
         // Hero: large robot portrait, greeting and real command actions.
@@ -569,7 +579,7 @@ private fun AlphaShiftApp() {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
             HomeShortcut("مدیریت شیفت‌ها","ثبت و ویرایش","▦",glow,Modifier.weight(1f),onCalendar)
             HomeShortcut("مسیر و رفت‌وآمد","مسیر محل کار","⌖",electric,Modifier.weight(1f),onWorkplaces)
-            HomeShortcut("برنامه روزانه","کارهای امروز","☷",Violet,Modifier.weight(1f),onCalendar)
+            HomeShortcut("برنامه روزانه","در حال توسعه","☷",Violet,Modifier.weight(1f),null)
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
             Card(modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2B62)),border=BorderStroke(1.dp,Violet.copy(.65f))) {
@@ -577,7 +587,7 @@ private fun AlphaShiftApp() {
                     Text("گزارش کارکرد",color=White,fontSize=11.sp,fontWeight=FontWeight.Bold)
                     Text((monthMinutes/60).toString()+" ساعت و "+(monthMinutes%60).toString()+" دقیقه",color=glow,fontSize=12.sp,fontWeight=FontWeight.Black)
                     Text(monthEntries.size.toString()+" شیفت ثبت‌شده",color=Muted,fontSize=8.sp)
-                    Text("مشاهده گزارش‌ها  ‹",color=Violet,fontSize=8.sp)
+                    Text("گزارش تفصیلی در نسخه بعدی",color=Violet,fontSize=8.sp)
                 }
             }
             Card(onClick=onColleagues,modifier=Modifier.weight(1f),shape=RoundedCornerShape(17.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF0A2B62)),border=BorderStroke(1.dp,electric.copy(.65f))) {
@@ -811,13 +821,18 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun HomeShortcut(title:String, subtitle:String, symbol:String, accent:Color, modifier:Modifier, onClick:()->Unit) {
-    Card(onClick=onClick, modifier=modifier, shape=RoundedCornerShape(17.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF122943)), border=BorderStroke(1.dp,accent.copy(.48f))) {
+@Composable private fun HomeShortcut(title:String, subtitle:String, symbol:String, accent:Color, modifier:Modifier, onClick:(()->Unit)?) {
+    val content: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
             Text(symbol,color=accent,fontSize=24.sp,fontWeight=FontWeight.Bold)
             Text(title,color=White,fontSize=12.sp,fontWeight=FontWeight.Bold)
             Text(subtitle,color=Muted,fontSize=9.sp)
         }
+    }
+    if(onClick!=null) {
+        Card(onClick=onClick, modifier=modifier, shape=RoundedCornerShape(17.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF122943)), border=BorderStroke(1.dp,accent.copy(.48f))) { content() }
+    } else {
+        Card(modifier=modifier, shape=RoundedCornerShape(17.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF122943)), border=BorderStroke(1.dp,accent.copy(.48f))) { content() }
     }
 }
 
