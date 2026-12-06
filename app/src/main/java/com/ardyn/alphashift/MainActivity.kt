@@ -406,28 +406,9 @@ private fun AlphaShiftApp() {
     val electric=Color(0xFF087BFF)
     val deep=Color(0xFF071A49)
     val cardBrush=Brush.linearGradient(listOf(Color(0xFF0754A9),Color(0xFF102B70),Color(0xFF241A68)))
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        Column(
+    Column(
         Modifier.fillMaxWidth()
-            .layout { measurable, constraints ->
-                // Measure the full dashboard at its natural height, then scale its
-                // rendered height to the actual viewport. The layout reports the
-                // scaled height to its parent, so the home screen does not retain
-                // an invisible, unscaled scroll/overflow area.
-                val contentConstraints = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
-                val placeable = measurable.measure(contentConstraints)
-                val scale = if (constraints.hasBoundedHeight && placeable.height > constraints.maxHeight && placeable.height > 0) {
-                    constraints.maxHeight.toFloat() / placeable.height.toFloat()
-                } else 1f
-                val scaledHeight = (placeable.height * scale).roundToInt()
-                layout(placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth), scaledHeight.coerceIn(constraints.minHeight, constraints.maxHeight)) {
-                    placeable.placeWithLayer(0, 0) {
-                        scaleX = scale
-                        scaleY = scale
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
-                    }
-                }
-            }
+            .verticalScroll(rememberScrollState())
             .background(Brush.linearGradient(listOf(Color(0xFF031A48),Color(0xFF0756A8),Color(0xFF123D83),Color(0xFF25165F))),RoundedCornerShape(28.dp))
             .padding(9.dp),
         verticalArrangement=Arrangement.spacedBy(9.dp)
@@ -609,7 +590,6 @@ private fun AlphaShiftApp() {
             }
         }
         Text("ALPHA Shift  •  همراه هوشمند مدیریت شیفت",Modifier.fillMaxWidth(),color=glow.copy(.85f),fontSize=8.sp,textAlign=TextAlign.Center)
-        }
     }
 }
 
