@@ -13,12 +13,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.ardyn.alphashift.preview6"
+        applicationId = "com.ardyn.alphashift.preview7"
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 30
-        versionName = "0.6.11-preview6"
+        versionCode = 31
+        versionName = "0.6.12-preview7"
     }
 
     signingConfigs {
