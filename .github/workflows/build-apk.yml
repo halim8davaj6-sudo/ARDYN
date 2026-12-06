@@ -6,7 +6,7 @@ on:
       - alpha-shift-v0.6.4-development
       - alpha-shift-v0.6.5-development
       - alpha-shift-v0.6.7-development
-      - alpha-shift-v0.6.12-preview7-development
+      - alpha-shift-v0.6.13-preview8-development
       - work/initial-hardening-2026-12-06
   workflow_dispatch:
 
@@ -141,7 +141,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: alpha-shift-0.6.12-preview7-manual-emulator-diagnostics
+          name: alpha-shift-0.6.13-preview8-manual-emulator-diagnostics
           path: |
             ${{ runner.temp }}/alpha-emulator-diagnostics/
             app/build/reports/androidTests/
@@ -159,7 +159,7 @@ jobs:
       ALPHA_SHIFT_KEYSTORE_BASE64: ${{ secrets.ALPHA_SHIFT_KEYSTORE_BASE64 }}
       ALPHA_SHIFT_STORE_PASSWORD: ${{ secrets.ALPHA_SHIFT_STORE_PASSWORD }}
     steps:
-      - name: Checkout ALPHA Shift 0.6.12-preview7 source
+      - name: Checkout ALPHA Shift 0.6.13-preview8 source
         uses: actions/checkout@v4
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -203,15 +203,15 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
-          VERSIONED_APK="app/build/outputs/apk/debug/ALPHA-Shift-preview7-v7.apk"
+          VERSIONED_APK="app/build/outputs/apk/debug/ALPHA-Shift-preview8-v8.apk"
           cp "$APK" "$VERSIONED_APK"
           sha256sum "$VERSIONED_APK" | tee "$VERSIONED_APK.sha256"
       - name: Upload signed APK and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: alpha-shift-0.6.12-preview7-manual-emulator-signed-apk
+          name: alpha-shift-0.6.13-preview8-manual-emulator-signed-apk
           path: |
-            app/build/outputs/apk/debug/ALPHA-Shift-preview7-v7.apk
-            app/build/outputs/apk/debug/ALPHA-Shift-preview7-v7.apk.sha256
+            app/build/outputs/apk/debug/ALPHA-Shift-preview8-v8.apk
+            app/build/outputs/apk/debug/ALPHA-Shift-preview8-v8.apk.sha256
           if-no-files-found: error
           retention-days: 14
