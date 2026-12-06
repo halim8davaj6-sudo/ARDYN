@@ -1518,6 +1518,10 @@ private fun AlphaShiftApp() {
 }
 
 @Composable private fun SettingsPage(avatar:String, setAvatar:(String)->Unit, avatarImageUri:String?, onChooseAvatar:()->Unit, onResetAvatar:()->Unit, voice:String, setVoice:(String)->Unit, workplaces:List<Workplace>, onWorkplacesChanged:()->Unit) {
+    val context = LocalContext.current
+    val generalPrefs = remember(context) { SecurePreferences.get(context, "alpha_general_preferences") }
+    var defaultTravel by remember { mutableStateOf(generalPrefs.getInt("default_travel_minutes", 15).toString()) }
+    var generalMessage by remember { mutableStateOf("") }
     var section by remember { mutableStateOf<String?>(null) }
 
     if (section == null) {
@@ -1571,7 +1575,7 @@ private fun AlphaShiftApp() {
                 }
                 "workplaces" -> {
                     PageTitle("مدیریت محل‌های کار", "تنظیم مستقل هر محل کار؛ از یک شغل تا چند شغل")
-                    WorkplaceManagementCard(workplaces, onWorkplacesChanged)
+                    WorkplaceManagementCard(workplaces, generalPrefs.getInt("default_travel_minutes", 15), onWorkplacesChanged)
                 }
                 "security" -> {
                     PageTitle("امنیت و حریم خصوصی", "کنترل دسترسی به برنامه و اطلاعات")
@@ -1586,15 +1590,39 @@ private fun AlphaShiftApp() {
                     CardBox {
                         Text("زبان برنامه", color=Blue, fontWeight=FontWeight.Bold)
                         Text("فارسی", color=White, fontSize=13.sp)
+                        Text("زبان فارسی در نسخه فعلی فعال است.", color=Muted, fontSize=10.sp)
                         Divider(color=Muted.copy(.16f))
                         Text("تقویم پیش‌فرض", color=Blue, fontWeight=FontWeight.Bold)
                         Text("هجری شمسی", color=White, fontSize=13.sp)
+                        Text("تقویم شمسی، مبنای فعلی ثبت و نمایش تاریخ‌هاست.", color=Muted, fontSize=10.sp)
                         Divider(color=Muted.copy(.16f))
                         Text("قالب ساعت", color=Blue, fontWeight=FontWeight.Bold)
                         Text("۲۴ ساعته", color=White, fontSize=13.sp)
+                        Text("نمایش ساعت در قالب ۲۴ ساعته انجام می‌شود.", color=Muted, fontSize=10.sp)
                         Divider(color=Muted.copy(.16f))
-                        Text("فاصله پیش‌فرض بین محل‌ها", color=Blue, fontWeight=FontWeight.Bold)
-                        Text("۱۵ دقیقه", color=White, fontSize=13.sp)
+                        Text("فاصله پیش‌فرض بین محل‌های کار (دقیقه)", color=Blue, fontWeight=FontWeight.Bold)
+                        OutlinedTextField(
+                            value=defaultTravel,
+                            onValueChange={ value -> if(value.all(Char::isDigit) && value.length <= 3) defaultTravel=value },
+                            singleLine=true,
+                            label={ Text("۰ تا ۳۶۰ دقیقه") },
+                            keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=KeyboardType.Number),
+                            modifier=Modifier.fillMaxWidth()
+                        )
+                        Text("این مقدار فقط پیش‌فرض محل کار جدید است؛ مقدار هر محل کار را می‌توان جداگانه تغییر داد.", color=Muted, fontSize=10.sp)
+                        Button(
+                            onClick={
+                                val minutes=defaultTravel.toIntOrNull()
+                                if(minutes != null && minutes in 0..360) {
+                                    val saved=generalPrefs.edit().putInt("default_travel_minutes", minutes).commit()
+                                    generalMessage=if(saved) "تنظیمات عمومی ذخیره شد." else "ذخیره تنظیمات انجام نشد؛ دوباره تلاش کن."
+                                } else {
+                                    generalMessage="زمان باید عددی بین ۰ تا ۳۶۰ دقیقه باشد."
+                                }
+                            },
+                            modifier=Modifier.fillMaxWidth()
+                        ) { Text("ذخیره تنظیمات عمومی") }
+                        if(generalMessage.isNotBlank()) Text(generalMessage, color=if(generalMessage.contains("ذخیره شد")) Teal else Gold, fontSize=11.sp)
                     }
                 }
                 "about" -> {
@@ -1632,13 +1660,13 @@ private fun AlphaShiftApp() {
 }
 
 
-@Composable private fun WorkplaceManagementCard(workplaces:List<Workplace>, onChanged:()->Unit) {
+@Composable private fun WorkplaceManagementCard(workplaces:List<Workplace>, defaultTravelMinutes:Int, onChanged:()->Unit) {
     val context=LocalContext.current
     val repository=remember(context) { WorkplaceRepository(context) }
     var editing by remember { mutableStateOf<Workplace?>(null) }
     var adding by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
-    var travel by remember { mutableStateOf("15") }
+    var travel by remember { mutableStateOf(defaultTravelMinutes.toString()) }
     var message by remember { mutableStateOf("") }
     val dialogOpen=adding || editing!=null
 
@@ -1684,7 +1712,7 @@ private fun AlphaShiftApp() {
             }
         }
         Button(
-            onClick={ adding=true; editing=null; name=""; travel="15"; message="" },
+            onClick={ adding=true; editing=null; name=""; travel=defaultTravelMinutes.toString(); message="" },
             modifier=Modifier.fillMaxWidth(),
             colors=ButtonDefaults.buttonColors(containerColor=Blue)
         ) { Text("افزودن محل کار جدید", color=Navy, fontWeight=FontWeight.Bold) }
