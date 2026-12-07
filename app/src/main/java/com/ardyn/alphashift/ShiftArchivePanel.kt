@@ -58,8 +58,8 @@ internal fun ShiftArchivePanel(workplace: Workplace) {
         shiftRepository.getForWorkplace(workplace.id).sortedWith(compareBy({ it.jalaliDate }, { it.start }))
     }
     val today = remember { JalaliDate.today() }
-    var selectedYear by remember { mutableStateOf(today.year) }
-    var selectedMonth by remember { mutableStateOf(today.month) }
+    var selectedYear by remember(workplace.id) { mutableStateOf(today.year) }
+    var selectedMonth by remember(workplace.id) { mutableStateOf(today.month) }
     var holidays by remember(selectedYear) { mutableStateOf(holidayRepository.cachedYear(selectedYear)) }
     var holidayLoading by remember(selectedYear) { mutableStateOf(false) }
 
