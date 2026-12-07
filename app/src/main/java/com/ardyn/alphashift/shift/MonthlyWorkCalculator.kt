@@ -17,10 +17,14 @@ data class MonthlyWorkSummary(
     val year: Int,
     val month: Int,
     val workplaceId: String,
+    /** Physical attendance only; leave credits are reported separately. */
     val workedMinutes: Int,
     val requiredMinutes: Double?,
-    val balanceMinutes: Double?
+    val balanceMinutes: Double?,
+    /** Clinic annual/sick leave is credited at 7 hours per recorded day. */
+    val leaveCreditMinutes: Int = 0
 ) {
+    val creditedMinutes: Int get() = workedMinutes + leaveCreditMinutes
     val workedHours: Double get() = workedMinutes / 60.0
     val requiredHours: Double? get() = requiredMinutes?.div(60.0)
     val balanceHours: Double? get() = balanceMinutes?.div(60.0)
@@ -99,7 +103,12 @@ object MonthlyWorkCalculator {
         month: Int,
         officialHolidayDates: Set<String> = emptySet()
     ): MonthlyWorkSummary {
-        val worked = workedMinutes(entries, workplaceId, year, month)
+        val monthEntries = entries.filter { entry ->
+            entry.workplaceId == workplaceId &&
+                entry.jalaliDate.startsWith("%04d/%02d/".format(Locale.ROOT, year, month))
+        }.toList()
+        val worked = monthEntries.sumOf { ShiftCalculator.duration(it).netMinutes }
+        val leaveCredit = clinicLeaveCreditMinutes(monthEntries, workplaceId, year, month)
         val required = clinicRequiredMinutes(year, month, officialHolidayDates)
         return MonthlyWorkSummary(
             year = year,
@@ -107,8 +116,29 @@ object MonthlyWorkCalculator {
             workplaceId = workplaceId,
             workedMinutes = worked,
             requiredMinutes = required,
-            balanceMinutes = worked - required
+            balanceMinutes = worked + leaveCredit - required,
+            leaveCreditMinutes = leaveCredit
         )
+    }
+
+
+    /**
+     * Pure leave-credit calculation, separated from Android ICU calendar APIs so it can
+     * be verified by ordinary JVM unit tests.
+     */
+    fun clinicLeaveCreditMinutes(
+        entries: Iterable<ShiftEntry>,
+        workplaceId: String,
+        year: Int,
+        month: Int
+    ): Int {
+        val monthPrefix = "%04d/%02d/".format(Locale.ROOT, year, month)
+        return entries.count { entry ->
+            entry.workplaceId == workplaceId &&
+                entry.jalaliDate.startsWith(monthPrefix) &&
+                (entry.code == com.ardyn.alphashift.domain.ShiftCode.H ||
+                    entry.code == com.ardyn.alphashift.domain.ShiftCode.S)
+        } * CLINIC_LEAVE_HOURS_PER_DAY * 60
     }
 
     /** Returns null for months for which the user's confirmed Group 3 target is not available. */

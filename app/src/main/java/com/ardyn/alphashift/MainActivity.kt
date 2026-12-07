@@ -244,11 +244,12 @@ private fun AlphaShiftApp() {
                         }
                         if (workplace != null) WorkplacePage(workplace!!, workplaces) { workplace=null; tab=returnTab }
                         else when(tab) {
-                            0 -> HomePage(avatar, avatarImageUri, workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1}, onColleagues={tab=5}, onSettings={tab=4})
+                            0 -> HomePage(avatar, avatarImageUri, workplaces.filter { it.isEnabled }, onOpen={ returnTab=0; workplace=it; tab=1 }, onAssistant={tab=2}, onCalendar={tab=3}, onWorkplaces={tab=1}, onColleagues={tab=5}, onSettings={tab=4}, onArchive={tab=6})
                             1 -> WorkplacesPage(workplaces, onOpen={ returnTab=1; workplace=it })
                             2 -> AssistantPage(avatar, {avatar=it}, avatarImageUri, { avatarPicker.launch(arrayOf("image/*")) }, { avatarImageUri=null; assistantPrefs.edit().remove("avatar_image_uri").apply() }, voice, {voice=it}, continuous, {continuous=it}, onNavigate={ tab=it; workplace=null })
                             3 -> CalendarPage(workplaces, onOpen={ returnTab=3; workplace=it; tab=1 })
                             5 -> ColleaguesPage(workplaces)
+                             6 -> ArchivePage(workplaces)
                             else -> SettingsPage(avatar, {avatar=it}, avatarImageUri, { avatarPicker.launch(arrayOf("image/*")) }, { avatarImageUri=null; assistantPrefs.edit().remove("avatar_image_uri").apply() }, voice, {voice=it}, workplaces) { workplaces=workplaceRepository.getAll() }
                         }
                         if (tab != 0 || workplace != null) Text("ALPHA SHIFT  •  نسخه ${BuildConfig.VERSION_NAME}  •  داشبورد آینده‌نگر مدیریت شیفت", Modifier.fillMaxWidth().padding(vertical=10.dp), color=Muted.copy(alpha=.65f), fontSize=10.sp, textAlign=TextAlign.Center)
@@ -371,7 +372,7 @@ private fun AlphaShiftApp() {
     }
 }
 
-@Composable private fun HomePage(avatar:String, avatarImageUri:String?, workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit, onColleagues:()->Unit, onSettings:()->Unit) {
+@Composable private fun HomePage(avatar:String, avatarImageUri:String?, workplaces:List<Workplace>, onOpen:(Workplace)->Unit, onAssistant:()->Unit, onCalendar:()->Unit, onWorkplaces:()->Unit, onColleagues:()->Unit, onSettings:()->Unit, onArchive:()->Unit) {
     val context=LocalContext.current
     var showMoreMenu by remember { mutableStateOf(false) }
     val today=JalaliDate.today()
@@ -565,7 +566,7 @@ private fun AlphaShiftApp() {
         // Main action cards.
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             HomeShortcut("مدیریت شیفت‌ها","ثبت و ویرایش","▦",glow,Modifier.weight(1f),onCalendar)
-            HomeShortcut("آرشیو شیفت‌ها","مشاهده سوابق","▤",Violet,Modifier.weight(1f),onCalendar)
+            HomeShortcut("آرشیو شیفت‌ها","مشاهده سوابق","▤",Violet,Modifier.weight(1f),onArchive)
             HomeShortcut("مسیر و رفت‌وآمد","در حال توسعه","⌖",electric,Modifier.weight(1f),null)
             HomeShortcut("برنامه روزانه","در حال توسعه","☷",Violet,Modifier.weight(1f),null)
         }
@@ -610,6 +611,43 @@ private fun AlphaShiftApp() {
     }
 }
 
+
+@Composable private fun ArchivePage(workplaces:List<Workplace>) {
+    val availableWorkplaces = workplaces
+    var selectedId by remember(workplaces) {
+        mutableStateOf(availableWorkplaces.firstOrNull()?.id.orEmpty())
+    }
+    var menuExpanded by remember { mutableStateOf(false) }
+    val selectedWorkplace = availableWorkplaces.firstOrNull { it.id == selectedId }
+
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        PageTitle("آرشیو شیفت‌ها", "سوابق ماهانه و سالانه، به تفکیک محل کار")
+        if (availableWorkplaces.isEmpty()) {
+            CardBox(border=Gold.copy(.5f)) {
+                Text("هنوز محل کاری ثبت نشده است.", color=Gold, fontWeight=FontWeight.Bold)
+                Text("ابتدا از تنظیمات، محل کار موردنظر را اضافه کن.", color=Muted, fontSize=11.sp)
+            }
+        } else {
+            CardBox(border=Violet.copy(.5f)) {
+                Text("انتخاب پرونده محل کار", color=Violet, fontWeight=FontWeight.Bold)
+                Box {
+                    OutlinedButton(onClick={ menuExpanded=true }, modifier=Modifier.fillMaxWidth()) {
+                        Text(selectedWorkplace?.name ?: "انتخاب محل کار", color=White)
+                    }
+                    DropdownMenu(expanded=menuExpanded, onDismissRequest={menuExpanded=false}) {
+                        availableWorkplaces.forEach { item ->
+                            DropdownMenuItem(
+                                text={ Text(item.name) },
+                                onClick={ menuExpanded=false; selectedId=item.id }
+                            )
+                        }
+                    }
+                }
+            }
+            selectedWorkplace?.let { ShiftArchivePanel(it) }
+        }
+    }
+}
 
 @Composable private fun ColleaguesPage(workplaces:List<Workplace>) {
     val context = LocalContext.current

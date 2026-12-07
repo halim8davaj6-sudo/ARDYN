@@ -58,8 +58,8 @@ internal fun ShiftArchivePanel(workplace: Workplace) {
         shiftRepository.getForWorkplace(workplace.id).sortedWith(compareBy({ it.jalaliDate }, { it.start }))
     }
     val today = remember { JalaliDate.today() }
-    var selectedYear by remember { mutableStateOf(today.year) }
-    var selectedMonth by remember { mutableStateOf(today.month) }
+    var selectedYear by remember(workplace.id) { mutableStateOf(today.year) }
+    var selectedMonth by remember(workplace.id) { mutableStateOf(today.month) }
     var holidays by remember(selectedYear) { mutableStateOf(holidayRepository.cachedYear(selectedYear)) }
     var holidayLoading by remember(selectedYear) { mutableStateOf(false) }
 
@@ -192,6 +192,9 @@ internal fun ShiftArchivePanel(workplace: Workplace) {
                             )
                             val balance = summary.balanceMinutes ?: 0.0
                             Text("موظفی: " + archiveDuration(summary.requiredMinutes!!.toInt()), color = Color.White, fontSize = 11.sp)
+                            if (summary.leaveCreditMinutes > 0) {
+                                Text("اعتبار مرخصی (استحقاقی/استعلاجی): " + archiveDuration(summary.leaveCreditMinutes), color = Color(0xFFA8BED8), fontSize = 10.sp)
+                            }
                             Text(
                                 if (balance >= 0) "اضافه‌کار نسبت به موظفی: " + archiveDuration(balance.toInt())
                                 else "کسری کار نسبت به موظفی: " + archiveDuration((-balance).toInt()),
