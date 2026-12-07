@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,7 +53,8 @@ internal fun ShiftArchivePanel(workplace: Workplace) {
     val context = LocalContext.current
     val shiftRepository = remember(context) { ShiftRepository(context) }
     val holidayRepository = remember(context) { HolidayCalendarRepository(context) }
-    val allEntries = remember(workplace.id) {
+    var refreshKey by remember(workplace.id) { mutableIntStateOf(0) }
+    val allEntries = remember(workplace.id, refreshKey) {
         shiftRepository.getForWorkplace(workplace.id).sortedWith(compareBy({ it.jalaliDate }, { it.start }))
     }
     val today = remember { JalaliDate.today() }
@@ -147,6 +149,7 @@ internal fun ShiftArchivePanel(workplace: Workplace) {
         ) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("۱۲ ماه سال " + selectedYear, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("تازه‌سازی سوابق", color = Color(0xFF64B5F6), modifier = Modifier.align(Alignment.End).clickable { refreshKey++ }.padding(4.dp), fontSize = 10.sp)
                 archiveMonthNames.forEachIndexed { index, monthName ->
                     val monthNumber = index + 1
                     val prefix = "%04d/%02d/".format(selectedYear, monthNumber)
