@@ -212,7 +212,7 @@ jobs:
         with:
           name: alpha-shift-0.7.0-preview8-manual-emulator-signed-apk
           path: |
-            app/build/outputs/apk/debug/ALPHA-Shift-preview8-v8.apk
-            app/build/outputs/apk/debug/ALPHA-Shift-preview8-v8.apk.sha256
+            app/build/outputs/apk/debug/ALPHA-Shift-0.7.0-preview8.apk
+            app/build/outputs/apk/debug/ALPHA-Shift-0.7.0-preview8.apk.sha256
           if-no-files-found: error
           retention-days: 14
