@@ -975,6 +975,7 @@ private fun AlphaShiftApp() {
     var message by remember(wp.id) { mutableStateOf("") }
     var conflictRefresh by remember(wp.id) { mutableIntStateOf(0) }
     var detailEntry by remember(wp.id) { mutableStateOf<com.ardyn.alphashift.domain.ShiftEntry?>(null) }
+    var showArchive by remember(wp.id) { mutableStateOf(false) }
     var showDraftDialog by remember(wp.id) { mutableStateOf(false) }
     var draftDate by remember(wp.id) { mutableStateOf(selectedDate) }
     var draftStart by remember(wp.id) { mutableStateOf("19:30") }
@@ -1016,6 +1017,10 @@ private fun AlphaShiftApp() {
     val conflicts = remember(conflictRefresh, workplaces) { ShiftConflictDetector.detect(repository.getAll().filter { entry -> workplaces.any { it.id==entry.workplaceId && it.isEnabled } }, workplaces.filter { it.isEnabled }) }
 
     Column(verticalArrangement=Arrangement.spacedBy(13.dp)) {
+        OutlinedButton(onClick={ showArchive = !showArchive }, modifier=Modifier.fillMaxWidth(), border=BorderStroke(1.dp,accent)) {
+            Text(if (showArchive) "بستن آرشیو شیفت‌ها" else "مشاهده آرشیو ماهانه و سالانه", color=accent)
+        }
+        if (showArchive) ShiftArchivePanel(wp)
         OutlinedButton(onClick=onBack, border=BorderStroke(1.dp,accent)) { Text("بازگشت به داشبورد", color=accent) }
         CardBox(border=accent.copy(.65f), background=if(emergency) Color(0xFFFFE5E9) else Color(0xFFE1F4FF)) {
             Text(when(wp.category) { WorkplaceCategory.EMERGENCY_115 -> "●  اورژانس پیش‌بیمارستانی"; WorkplaceCategory.SOCIAL_SECURITY_CLINIC -> "✚  درمانگاه و مراقبت"; WorkplaceCategory.CUSTOM -> "◆  محل کار اختصاصی" }, color=accent, fontWeight=FontWeight.Bold, fontSize=12.sp)
