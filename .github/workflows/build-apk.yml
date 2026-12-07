@@ -9,6 +9,7 @@ on:
       - alpha-shift-v0.7.0-preview8-development
       - work/initial-hardening-2026-12-06
       - alpha-shift-v0.7.0-functional-activation
+      - alpha-shift-v0.7.1-archive-navigation
   workflow_dispatch:
 
 concurrency:
