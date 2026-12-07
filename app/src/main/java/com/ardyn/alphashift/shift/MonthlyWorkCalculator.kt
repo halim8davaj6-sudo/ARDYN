@@ -108,8 +108,7 @@ object MonthlyWorkCalculator {
                 entry.jalaliDate.startsWith("%04d/%02d/".format(Locale.ROOT, year, month))
         }.toList()
         val worked = monthEntries.sumOf { ShiftCalculator.duration(it).netMinutes }
-        val leaveCredit = monthEntries.count { it.code == com.ardyn.alphashift.domain.ShiftCode.H ||
-            it.code == com.ardyn.alphashift.domain.ShiftCode.S } * CLINIC_LEAVE_HOURS_PER_DAY * 60
+        val leaveCredit = clinicLeaveCreditMinutes(monthEntries, workplaceId, year, month)
         val required = clinicRequiredMinutes(year, month, officialHolidayDates)
         return MonthlyWorkSummary(
             year = year,
@@ -120,6 +119,26 @@ object MonthlyWorkCalculator {
             balanceMinutes = worked + leaveCredit - required,
             leaveCreditMinutes = leaveCredit
         )
+    }
+
+
+    /**
+     * Pure leave-credit calculation, separated from Android ICU calendar APIs so it can
+     * be verified by ordinary JVM unit tests.
+     */
+    fun clinicLeaveCreditMinutes(
+        entries: Iterable<ShiftEntry>,
+        workplaceId: String,
+        year: Int,
+        month: Int
+    ): Int {
+        val monthPrefix = "%04d/%02d/".format(Locale.ROOT, year, month)
+        return entries.count { entry ->
+            entry.workplaceId == workplaceId &&
+                entry.jalaliDate.startsWith(monthPrefix) &&
+                (entry.code == com.ardyn.alphashift.domain.ShiftCode.H ||
+                    entry.code == com.ardyn.alphashift.domain.ShiftCode.S)
+        } * CLINIC_LEAVE_HOURS_PER_DAY * 60
     }
 
     /** Returns null for months for which the user's confirmed Group 3 target is not available. */
